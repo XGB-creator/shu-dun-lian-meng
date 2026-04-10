@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>数盾联盟数据投毒检测平台</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
+    <script src="https://fastly.jsdelivr.net/npm/echarts@4.9.0/map/js/china.js"></script>
+    <style>
+        body { overflow: hidden; }
+
+        .header {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+            background: rgba(8, 28, 47, 0.95);
+            border-bottom: 2px solid #00e5ff;
+            padding: 0 20px;
+        }
+
+        .header-left-box {
+            width: 320px; 
+            display: flex;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .header-left-text {
+            color: #fff;
+            font-weight: bold;
+            letter-spacing: 1px;
+            white-space: nowrap;
+        }
+
+        .nav-btn {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 20px;
+            padding: 4px 10px;
+            border: 1px solid rgba(0, 229, 255, 0.5);
+            background: rgba(0, 229, 255, 0.1);
+            color: #00e5ff;
+            text-decoration: none;
+            font-size: 12px;
+            border-radius: 2px;
+            transition: all 0.3s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .nav-btn:hover {
+            background: #00e5ff;
+            color: #000;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.5);
+        }
+
+        .header-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 24px;
+            color: #00e5ff;
+            font-weight: bold;
+            text-shadow: 0 0 15px #00e5ff;
+            letter-spacing: 2px;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .center-logo {
+            height: 48px;
+            filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5));
+        }
+
+        .header-right-box {
+            width: 320px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 10px;
+            z-index: 10;
+            color: #888;
+            font-size: 13px;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        .nav-ico { margin-right: 4px; font-size: 12px; line-height: 1; }
+        .header-right-box span {
+            white-space: nowrap;
+        }
+
+        .federated-training-launch-btn {
+            display: inline-flex;
+            align-items: center;
+            margin-left: 20px;
+            padding: 6px 12px;
+            height: 24px;
+            border: 1px solid #00e5ff;
+            background: rgba(0, 229, 255, 0.08);
+            color: #00e5ff;
+            font-size: 12px;
+            border-radius: 2px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+            flex-shrink: 0;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .federated-training-launch-btn:hover {
+            background: rgba(0, 229, 255, 0.15);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.4), inset 0 0 8px rgba(0, 229, 255, 0.1);
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+        }
+
+        .federated-training-launch-btn:active {
+            background: rgba(0, 229, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.6), inset 0 0 12px rgba(0, 229, 255, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left-box">
+             <span class="header-left-text">DATA SHIELD LEAGUE</span>
+             <button type="button" class="federated-training-launch-btn" onclick="openFederatedTraining()">⚡ 启动真实训练引擎</button>
+        </div>
+        
+        <div class="header-center">
+            <img src="logo.png" class="center-logo" alt="Logo">
+            <span>数盾联盟数据投毒检测平台</span>
+        </div>
+
+        <div class="header-right-box">
+            <span>Server: Central-01 | <span id="time" style="margin-left:4px;"></span></span>
+            <div class="header-actions">
+                <a href="user-login.html" class="nav-btn">
+                    <span class="nav-ico">👤</span> 普通用户
+                </a>
+                <a href="admin.html?view=v7" class="nav-btn" id="adminBackendBtn">
+                    <span class="nav-ico">⚙</span> 管理后台
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="panel left">
+            <div class="card decorator">
+                <div class="card-title">节点状态概览 (Node Status)</div>
+                <div class="stats-box">
+                    <div class="stat-circle-group">
+                        <div class="stat-label">在线节点 (Online)</div>
+                        <div class="stat-number blue" id="onlineNodeCount">1,536</div>
+                        <div class="stat-bar"><div class="stat-bar-fill blue"></div></div>
+                    </div>
+                    <div class="stat-circle-group" style="border-color: rgba(255, 77, 79, 0.3); background: rgba(255, 77, 79, 0.05);">
+                        <div class="stat-label">恶意梯队 (Malicious)</div>
+                        <div class="stat-number red" id="maliciousCount">0</div>
+                        <div class="stat-bar"><div class="stat-bar-fill red"></div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card decorator">
+                <div class="card-title">节点风险评分排行</div>
+                <div id="rankChart"></div>
+            </div>
+            <div class="card decorator"><div class="card-title">聚合服务器负载</div><div id="resourceChart"></div></div>
+            
+            <div class="card decorator">
+                <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; padding-right: 10px;">
+                    <span>历史攻击趋势</span>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <select id="history-range" class="tech-select" onchange="updateHistoryRange(this.value)">
+                            <option value="10">近 10 轮</option>
+                            <option value="100" selected>近 100 轮</option>
+                            <option value="1000">近 1000 轮</option>
+                            <option value="10000">近 10000 轮</option>
+                        </select>
+                        <input
+                            id="history-range-slider"
+                            type="range"
+                            class="tech-slider"
+                            min="10"
+                            max="10000"
+                            step="10"
+                            value="100"
+                            oninput="updateHistoryRange(this.value)"
+                            style="width:180px;"
+                        />
+                        <span id="history-range-label" style="color:#94a3b8; font-size:11px; width:48px; text-align:right;">100</span>
+                    </div>
+                </div>
+                <div id="historyChart" style="flex: 1; width: 100%; min-height: 100px;"></div>
+            </div>
+            </div>
+
+        <div class="panel center">
+            <div class="top-indicators">
+                <div class="indicator-box"><p>联邦训练轮次</p><div class="ind-content"><div class="ind-value blue" id="val-round">#1,024</div></div></div>
+                <div class="indicator-box"><p>已拦截中毒梯度</p><div class="ind-content"><div class="ind-value yellow" id="val-intercept">2,756</div></div></div>
+                <div class="indicator-box"><p>全局模型精度</p><div class="ind-content"><div class="ind-value" id="val-acc">98.4<small>%</small></div></div></div>
+            </div>
+            <div id="chinaMap" style="flex: 2;"></div>
+            <div class="card decorator" style="flex: 1; margin-top: 10px; background: rgba(0,20,40,0.4);">
+                <div id="trainingChart" style="height: 100%; width: 100%;"></div>
+            </div>
+        </div>
+
+        <div class="panel right">
+            <div class="card decorator log-card"><div class="log" id="log"></div></div>
+            <div class="card decorator trace-card">
+                <div class="card-title" style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                    <span>区块链追溯 (Trace Chain)</span>
+                    <div style="display:flex; gap:8px;">
+                        <button class="trace-btn trace-btn-refresh" onclick="window.renderTraceChain && window.renderTraceChain()">刷新</button>
+                        <button class="trace-btn trace-btn-clear" onclick="window.clearTraceChain && window.clearTraceChain()">清空</button>
+                    </div>
+                </div>
+                <div id="traceChain" class="trace-body">
+                    <div style="color:#666; font-size:12px;">暂无投毒追溯记录 (链为空)。</div>
+                </div>
+            </div>
+            <div class="risk-scanner-box safe-mode" id="riskBox">
+                <div class="radar-scan green" id="radar"></div> 
+                <div style="z-index: 2; margin-top: 15px;"><h2 class="risk-level green" id="riskLevel">LOW RISK</h2></div>
+                <div id="riskPieChart" style="width: 100%; height: 180px; z-index: 2;"></div>
+            </div>
+        </div>
+    </div>
+    <!-- Admin Login Modal Overlay (iframe) -->
+    <div id="adminLoginModal" style="display:none; position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,0.55); backdrop-filter: blur(4px);">
+        <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:24px;">
+            <div style="width:min(520px, 92vw); height:min(520px, 82vh); background:rgba(1,8,18,0.65); border:1px solid rgba(0,229,255,0.18); border-radius:14px; box-shadow: 0 24px 70px rgba(0,0,0,0.7); overflow:hidden;">
+                <iframe id="adminLoginFrame" title="Admin Login" style="border:0; width:100%; height:100%;"></iframe>
+            </div>
+        </div>
+    </div>
+    <script>
+        (function () {
+            window.FED_DEFAULT_GATEWAY = '127.0.0.1:8081';
+            window.openFederatedTraining = function () {
+                var g = window.FED_DEFAULT_GATEWAY || '127.0.0.1:8081';
+                var i = g.lastIndexOf(':');
+                var host = i > -1 ? g.slice(0, i) : g;
+                var port = i > -1 ? g.slice(i + 1) : '8081';
+                var u = 'http://' + host + ':' + port + '/federated-training.html?fedGateway=' + encodeURIComponent(host + ':' + port);
+                window.open(u, '_blank');
+            };
+        })();
+    </script>
+    <script src="detection-dashboard.js"></script>
+    <script>
+        (function initAdminLoginModal() {
+            function getAfterTarget() {
+                // 演示需求：管理员登录成功后优先展示宏观“地图态势大屏”
+                return 'main.html';
+            }
+
+            const params = new URLSearchParams(window.location.search);
+            const open = params.get('openAdminLogin');
+            const modalEl = document.getElementById('adminLoginModal');
+            const frameEl = document.getElementById('adminLoginFrame');
+            if (!modalEl || !frameEl) return;
+
+            function openModal() {
+                const target = getAfterTarget();
+                frameEl.src = 'admin-login.html?after=' + encodeURIComponent(target);
+                modalEl.style.display = 'block';
+            }
+
+            function closeModal() {
+                modalEl.style.display = 'none';
+                frameEl.src = '';
+            }
+
+            if (open === '1' || open === 'true') {
+                openModal();
+            }
+
+            window.addEventListener('message', (e) => {
+                const data = e && e.data;
+                if (!data || data.type !== 'adminLoggedIn') return;
+                const target = data.target || getAfterTarget();
+                closeModal();
+                window.location.replace(target);
+            });
+        })();
+    </script>
+</body>
+</html>

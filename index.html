@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>数盾联盟 - 身份选择</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body {
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            /* 柔和暗色背景 + 底部光晕与抽象底纹 */
+            background:
+                radial-gradient(circle at 20% 0, rgba(0,229,255,0.14), transparent 55%),
+                radial-gradient(circle at 80% 100%, rgba(168,85,247,0.18), transparent 60%),
+                radial-gradient(circle at 50% 120%, rgba(0,229,255,0.15), transparent 65%),
+                #020611;
+        }
+
+        .header {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+            background: rgba(8, 28, 47, 0.95);
+            border-bottom: 2px solid #00e5ff;
+            padding: 0 20px;
+        }
+        .header-left-text { color: #fff; font-weight: bold; letter-spacing: 1px; white-space: nowrap; }
+        .header-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 20px;
+            color: #00e5ff;
+            font-weight: bold;
+            text-shadow: 0 0 12px #00e5ff;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .center-logo { height: 40px; filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5)); }
+        .header-right-box { color: #888; font-size: 12px; }
+
+        /* 主体区域：三栏（左右核心功能 + 中间登录卡片） */
+        .home-top {
+            flex: 0 0 auto;
+            display: grid;
+            grid-template-columns: 280px 1fr 280px;
+            gap: 28px;
+            justify-content: center;
+            align-items: stretch;
+            padding: 40px 40px 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        .role-wrap {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+            gap: 40px;
+            overflow: visible;
+        }
+        /* 底部沉浸式光晕与抽象盾牌底纹（极低透明度） */
+        .home-top::before {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 72%;
+            transform: translateX(-50%);
+            width: 900px;
+            height: 480px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle at 50% 100%, rgba(0,229,255,0.09), transparent 65%),
+                conic-gradient(from 0deg,
+                    rgba(0,229,255,0.04) 0deg,
+                    transparent 80deg,
+                    rgba(0,229,255,0.04) 160deg,
+                    transparent 260deg,
+                    rgba(0,229,255,0.04) 320deg,
+                    transparent 360deg);
+            opacity: 0.35;
+            filter: blur(2px);
+            pointer-events: none;
+        }
+
+        .side-feature-panel {
+            border-radius: 18px;
+            border: 1px solid rgba(0, 229, 255, 0.12);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.10), transparent 55%),
+                        linear-gradient(145deg, rgba(10,24,48,0.86), rgba(4,10,26,0.92));
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.72);
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+            min-height: 360px;
+        }
+        .side-feature-title {
+            font-size: 13px;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            color: #00e5ff;
+            text-shadow: 0 0 12px rgba(0,229,255,0.18);
+            margin-bottom: 4px;
+            text-align: center;
+        }
+        .side-feature-list { display: flex; flex-direction: column; gap: 10px; }
+        .side-feature-item {
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: rgba(0,0,0,0.22);
+            padding: 10px 10px;
+            color: rgba(229,249,255,0.82);
+            font-size: 12px;
+            line-height: 1.6;
+        }
+        .side-feature-item b { color: #d8b4fe; text-shadow: 0 0 10px rgba(216,180,254,0.18); }
+        .side-feature-item .k { color: #94a3b8; font-size: 11px; margin-top: 2px; }
+
+        .role-card-single {
+            flex: 1;
+            width: 420px;
+            max-width: min(460px, 44vw);
+            min-height: 360px;
+            border-radius: 24px;
+            border: 1px solid rgba(0, 229, 255, 0.18);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.18), transparent 60%),
+                        linear-gradient(145deg, rgba(10,24,48,0.96), rgba(4,10,26,0.98));
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.85);
+            padding: 30px 26px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* 顶部角色图标：放大带光圈底座 */
+        .role-icon-wrap {
+            width: 92px;
+            height: 92px;
+            border-radius: 999px;
+            background: radial-gradient(circle, rgba(0,229,255,0.28), transparent 65%);
+            border: 1px solid rgba(0,229,255,0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 22px rgba(0,229,255,0.6);
+            margin-bottom: 14px;
+        }
+        .role-icon-wrap span {
+            font-size: 38px;
+            color: #ffffff;
+        }
+
+        .role-title-main {
+            font-size: 20px;
+            color: #ffffff;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .role-sub {
+            font-size: 13px;
+            color: #9ca3af;
+            line-height: 1.85;
+            margin-bottom: 14px;
+        }
+
+        /* 胶囊标签 */
+        .role-tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .role-tag {
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            color: #e5f9ff;
+            background: rgba(0, 229, 255, 0.13);
+        }
+        .role-tag.red {
+            background: rgba(255, 77, 79, 0.16);
+            color: #ffc2c4;
+        }
+
+        /* 进入按钮：厚实的电竞风按钮 */
+        .role-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 26px;
+            border-radius: 999px;
+            border: none;
+            background: linear-gradient(135deg, #00e5ff, #1e90ff);
+            color: #000;
+            font-size: 13px;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+            box-shadow: 0 16px 32px rgba(0, 229, 255, 0.45);
+            transform: translateY(0);
+            transition: all 0.22s ease-out;
+        }
+        .role-btn:hover {
+            transform: translateY(-1px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(0, 229, 255, 0.6);
+        }
+
+        .tip {
+            margin-top: 10px;
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        @media (max-width: 900px) {
+            .home-top { grid-template-columns: 1fr; }
+            .role-wrap { flex-direction: column; gap: 24px; }
+            .role-card-single {
+                max-width: 90vw;
+                width: 100%;
+            }
+            .side-feature-panel { min-height: unset; }
+        }
+
+        /* 底部技术特性条 */
+        /* 底部特性展示区 */
+        .features-section {
+            position: relative;
+            margin-top: auto;
+            padding: 22px 40px 30px;
+            z-index: 1;
+        }
+        .arch-section {
+            position: relative;
+            max-width: 1000px;
+            margin: 0 auto 26px;
+            padding: 18px 18px 16px;
+            border-radius: 18px;
+            border: 1px solid rgba(0,229,255,0.10);
+            background:
+                radial-gradient(circle at 10% 0, rgba(0,229,255,0.10), transparent 55%),
+                linear-gradient(180deg, rgba(255,255,255,0.03), rgba(0,0,0,0.14));
+            box-shadow: 0 18px 44px rgba(0,0,0,0.55);
+            overflow: hidden;
+        }
+        .arch-section::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px);
+            background-size: 28px 28px;
+            opacity: 0.05;
+        }
+        .arch-header {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+        .arch-title {
+            margin: 0;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 0.9px;
+            background: linear-gradient(90deg, #e5f9ff, #00e5ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            filter: drop-shadow(0 0 8px rgba(0,229,255,0.22));
+        }
+        .arch-sub {
+            font-size: 11px;
+            color: #64748b;
+            letter-spacing: 0.6px;
+            white-space: nowrap;
+        }
+        .arch-grid {
+            position: relative;
+            z-index: 1;
+            display: grid;
+            grid-template-rows: repeat(5, auto);
+            gap: 10px;
+        }
+        .arch-row {
+            --c1: rgba(0,229,255,0.10);
+            --c2: rgba(0,0,0,0.18);
+            --edge: rgba(0,229,255,0.12);
+            position: relative;
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 14px;
+            border: 1px solid var(--edge);
+            background: linear-gradient(135deg, var(--c1), var(--c2));
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+            overflow: visible;
+        }
+        .arch-row[data-layer="app"] { --c1: rgba(59,130,246,0.16); --c2: rgba(0,0,0,0.18); --edge: rgba(59,130,246,0.22); }
+        .arch-row[data-layer="service"] { --c1: rgba(0,229,255,0.14); --c2: rgba(0,0,0,0.18); --edge: rgba(0,229,255,0.18); }
+        .arch-row[data-layer="compute"] { --c1: rgba(168,85,247,0.16); --c2: rgba(0,0,0,0.18); --edge: rgba(216,180,254,0.22); }
+        .arch-row[data-layer="manage"] { --c1: rgba(34,197,94,0.14); --c2: rgba(0,0,0,0.18); --edge: rgba(82,196,26,0.18); }
+        .arch-row[data-layer="theory"] { --c1: rgba(255,214,102,0.14); --c2: rgba(0,0,0,0.18); --edge: rgba(255,214,102,0.18); }
+
+        .arch-row:hover {
+            transform: translateY(-1px);
+            border-color: rgba(0,229,255,0.35);
+            box-shadow: 0 18px 44px rgba(0,0,0,0.55), 0 0 22px rgba(0,229,255,0.12);
+        }
+        .arch-label {
+            font-size: 12px;
+            color: rgba(229,249,255,0.88);
+            font-weight: 900;
+            letter-spacing: 0.6px;
+            text-shadow: 0 0 10px rgba(0,229,255,0.10);
+            white-space: nowrap;
+        }
+        .arch-bar {
+            height: 28px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.06);
+            background: rgba(0,0,0,0.22);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 8px;
+            color: rgba(148,163,184,0.88);
+            font-size: 11px;
+            overflow: hidden;
+        }
+        .arch-chip {
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(0,229,255,0.16);
+            background: rgba(0,229,255,0.06);
+            color: rgba(229,249,255,0.80);
+            white-space: nowrap;
+            font-family: Consolas, 'Consolas', monospace;
+            font-size: 10px;
+        }
+        .arch-pop {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%) translateX(6px);
+            width: min(380px, 52vw);
+            border-radius: 14px;
+            border: 1px solid rgba(0,229,255,0.14);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.10), transparent 55%),
+                        rgba(0,0,0,0.62);
+            box-shadow: 0 22px 60px rgba(0,0,0,0.70);
+            padding: 12px 12px 10px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+            z-index: 2;
+        }
+        .arch-row:hover .arch-pop {
+            opacity: 1;
+            transform: translateY(-50%) translateX(0px);
+        }
+        .arch-pop .t {
+            font-size: 12px;
+            color: #00e5ff;
+            font-weight: 900;
+            margin-bottom: 6px;
+            letter-spacing: 0.4px;
+        }
+        .arch-pop .d {
+            font-size: 11px;
+            color: rgba(229,249,255,0.78);
+            line-height: 1.7;
+        }
+        .arch-pop .bul {
+            margin-top: 8px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .arch-pop .bul span {
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.10);
+            background: rgba(255,255,255,0.04);
+            color: rgba(216,180,254,0.92);
+            font-size: 10px;
+            font-family: Consolas, 'Consolas', monospace;
+            white-space: nowrap;
+        }
+
+        @media (max-width: 900px) {
+            .arch-row { grid-template-columns: 96px 1fr; }
+            .arch-pop {
+                position: static;
+                width: 100%;
+                transform: none;
+                opacity: 1;
+                pointer-events: auto;
+                margin-top: 10px;
+                display: none;
+            }
+            .arch-row:hover .arch-pop { display: block; }
+        }
+        .section-title {
+            position: relative;
+            text-align: center;
+            margin: 0;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 0.9px;
+            background: linear-gradient(90deg, #e5f9ff, #00e5ff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            color: transparent;
+            filter: drop-shadow(0 0 8px rgba(0,229,255,0.3));
+        }
+        .features-bg {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(15,23,42,0.14) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(15,23,42,0.14) 1px, transparent 1px);
+            background-size: 80px 80px;
+            opacity: 0.05;
+        }
+        .features-grid {
+            position: relative;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 24px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        /* 顶部技术词条行（仿照第一张小条的位置，但视觉上融入特性区上缘） */
+        .section-header {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
+        .section-subtitle {
+            color: #64748b;
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-align: center;
+        }
+        .feature-tags-status {
+            position: absolute;
+            bottom: 16px;
+            right: 24px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.25);
+        }
+        .feature-card {
+            position: relative;
+            isolation: isolate;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 229, 255, 0.12);
+            background:
+                radial-gradient(circle at 0 0, rgba(0,229,255,0.10), transparent 55%),
+                linear-gradient(135deg, rgba(4, 10, 26, 0.96), rgba(2, 6, 17, 0.98));
+            box-shadow: 0 18px 44px rgba(0,0,0,0.78);
+            padding: 18px 18px;
+            color: #e5e7eb;
+            font-size: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            transition: all 0.22s ease-out;
+            width: calc(33.333% - 16px);
+            min-width: 280px;
+        }
+        .feature-card::after {
+            content: "";
+            position: absolute;
+            inset: -1px;
+            border-radius: 16px;
+            background: radial-gradient(circle at 30% 20%, rgba(0,229,255,0.22), transparent 60%);
+            opacity: 0;
+            transition: opacity 0.22s ease-out;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .feature-icon {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+        .feature-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #e5f9ff;
+        }
+        .feature-sub {
+            font-size: 12px;
+            color: #9ca3af;
+            line-height: 1.7;
+        }
+        .feature-card:hover {
+            border-color: rgba(0,229,255,0.8);
+            box-shadow: 0 22px 54px rgba(0,229,255,0.22), 0 24px 62px rgba(0,0,0,0.78);
+            transform: translateY(-4px);
+        }
+        .feature-card:hover::after { opacity: 1; }
+
+        @media (max-width: 1024px) {
+            .feature-card { width: calc(50% - 12px); }
+        }
+        @media (max-width: 640px) {
+            .features-section { padding: 20px 18px 26px; }
+            .feature-card { width: 100%; min-width: 0; }
+        }
+
+        .cyber-footer {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-family: Consolas, monospace;
+            font-size: 12px;
+            color: rgba(0, 229, 255, 0.5);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left-box">
+            <span class="header-left-text">DATA SHIELD LEAGUE</span>
+        </div>
+        <div class="header-center">
+            <img src="logo.png" class="center-logo" alt="Logo">
+            <span>数盾联盟数据投毒检测平台</span>
+        </div>
+        <div class="header-right-box">
+            <span>请选择登录身份</span>
+        </div>
+    </div>
+
+    <div class="home-top">
+        <aside class="side-feature-panel" aria-label="Core functions left">
+            <div class="side-feature-title">平台核心功能</div>
+            <div class="side-feature-list">
+                <div class="side-feature-item">
+                    <b>（1）联邦学习功能实现</b>
+                    <div class="k">多节点端侧训练 · 数据可用不可见</div>
+                </div>
+                <div class="side-feature-item">
+                    <b>（2）多方安全聚合功能</b>
+                    <div class="k">鲁棒聚合 + 隐私保护 · 参数安全更新</div>
+                </div>
+                <div class="side-feature-item">
+                    <b>（3）数据投毒检测功能</b>
+                    <div class="k">他人投毒与自我投毒测试 · 识别标签翻转/后门</div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="role-wrap">
+            <!-- 普通成员卡片 -->
+            <div class="role-card-single">
+            <div class="role-icon-wrap">
+                <span>👤</span>
+            </div>
+            <div class="role-title-main">普通成员登录</div>
+            <div class="role-sub">
+                以普通节点身份接入数盾联盟平台，发起数据共享与投毒模拟实验，实时查看本节点的负载与模型表现。
+            </div>
+            <div class="role-tags">
+                <span class="role-tag">本节点视角</span>
+                <span class="role-tag">数据上报</span>
+                <span class="role-tag">投毒模拟</span>
+            </div>
+            <a href="user-login.html" class="role-btn">进入普通成员登录</a>
+            <div class="tip">
+                演示环境默认普通账号：<strong>user / user</strong>。
+            </div>
+            </div>
+
+            <!-- 管理员卡片 -->
+            <div class="role-card-single">
+            <div class="role-icon-wrap">
+                <span>⚙</span>
+            </div>
+            <div class="role-title-main">管理员登录</div>
+            <div class="role-sub">
+                作为平台管理员进入检测与防御控制台，配置攻击模式和聚合规则，统筹监控全国节点的安全态势与资源开销。
+            </div>
+            <div class="role-tags">
+                <span class="role-tag red">高权限操作</span>
+                <span class="role-tag">防御策略</span>
+                <span class="role-tag">全局视角</span>
+            </div>
+            <a href="admin-login.html" class="role-btn">进入管理员登录</a>
+            <div class="tip">
+                演示环境默认管理员账号：<strong>manager / manager</strong>。
+            </div>
+            </div>
+        </div>
+
+        <aside class="side-feature-panel" aria-label="Core functions right">
+            <div class="side-feature-title">平台核心功能</div>
+            <div class="side-feature-list">
+                <div class="side-feature-item">
+                    <b>（4）用户上传功能</b>
+                    <div class="k">本地数据集便捷接入 · 无缝对接联邦网络</div>
+                </div>
+                <div class="side-feature-item">
+                    <b>（5）上传文件检测功能</b>
+                    <div class="k">特征提取校验 · 拦截异常结构数据</div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <!-- 下方特性展示区（仅保留全栈架构图） -->
+    <section class="features-section">
+        <div class="features-bg"></div>
+
+        <div class="arch-section" aria-label="Platform full-stack architecture">
+            <div class="arch-header">
+                <h3 class="arch-title">数盾联盟全栈架构图</h3>
+                <div class="arch-sub">Hover a layer → 技术点解释</div>
+            </div>
+
+            <div class="arch-grid">
+                <div class="arch-row" data-layer="app">
+                    <div class="arch-label">应用场景</div>
+                    <div class="arch-bar">
+                        <span class="arch-chip">IoT</span>
+                        <span class="arch-chip">医疗</span>
+                        <span class="arch-chip">金融</span>
+                        <span class="arch-chip">政务</span>
+                        <span style="opacity:0.8;">跨域数据协作与安全治理入口</span>
+                    </div>
+                    <div class="arch-pop">
+                        <div class="t">应用场景 (Use Cases)</div>
+                        <div class="d">面向多行业敏感数据协作：在不暴露原始数据的前提下，完成跨机构联合训练与风控检测。</div>
+                        <div class="bul"><span>多机构协同</span><span>可用不可见</span><span>合规审计</span></div>
+                    </div>
+                </div>
+
+                <div class="arch-row" data-layer="service">
+                    <div class="arch-label">服务层</div>
+                    <div class="arch-bar">
+                        <span class="arch-chip">API Gateway</span>
+                        <span class="arch-chip">任务编排</span>
+                        <span class="arch-chip">审计链路</span>
+                        <span class="arch-chip">告警</span>
+                    </div>
+                    <div class="arch-pop">
+                        <div class="t">服务层 (Services)</div>
+                        <div class="d">提供统一接入、任务编排与可观测性能力，确保每一次训练/上传都有可追溯的安全链路。</div>
+                        <div class="bul"><span>接入鉴权</span><span>链路追踪</span><span>策略下发</span></div>
+                    </div>
+                </div>
+
+                <div class="arch-row" data-layer="compute">
+                    <div class="arch-label">计算层</div>
+                    <div class="arch-bar">
+                        <span class="arch-chip">联邦训练</span>
+                        <span class="arch-chip">鲁棒聚合</span>
+                        <span class="arch-chip">安全计算</span>
+                        <span class="arch-chip">投毒检测</span>
+                    </div>
+                    <div class="arch-pop">
+                        <div class="t">计算层 (Compute)</div>
+                        <div class="d">核心训练与防御引擎：在端侧/节点侧完成更新，并在聚合侧剔除偏离共识的异常更新。</div>
+                        <div class="bul"><span>同态加密</span><span>差分隐私</span><span>对抗训练</span><span>Krum</span><span>Trimmed Mean</span></div>
+                    </div>
+                </div>
+
+                <div class="arch-row" data-layer="manage">
+                    <div class="arch-label">管理层</div>
+                    <div class="arch-bar">
+                        <span class="arch-chip">配置中心</span>
+                        <span class="arch-chip">风控策略</span>
+                        <span class="arch-chip">节点画像</span>
+                        <span class="arch-chip">权限</span>
+                    </div>
+                    <div class="arch-pop">
+                        <div class="t">管理层 (Management)</div>
+                        <div class="d">统一策略与权限治理：动态调参、策略回滚、节点信誉评分与告警联动，支撑平台级运营。</div>
+                        <div class="bul"><span>策略编排</span><span>风险评分</span><span>访问控制</span></div>
+                    </div>
+                </div>
+
+                <div class="arch-row" data-layer="theory">
+                    <div class="arch-label">理论基础</div>
+                    <div class="arch-bar">
+                        <span class="arch-chip">MPC</span>
+                        <span class="arch-chip">DP</span>
+                        <span class="arch-chip">Byzantine</span>
+                        <span class="arch-chip">Game Theory</span>
+                    </div>
+                    <div class="arch-pop">
+                        <div class="t">理论基础 (Foundations)</div>
+                        <div class="d">以安全多方计算、差分隐私与拜占庭鲁棒优化为底座，构建可证明的隐私与鲁棒性边界。</div>
+                        <div class="bul"><span>隐私预算 ε</span><span>鲁棒优化</span><span>收敛分析</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="cyber-footer">
+        SYSTEM MODEL: DSL-Core v2.4.0-FedNode | KERNEL: Quantum-Sec | STATUS: <span style="color: #52c41a;">ONLINE &amp; SECURE</span>
+    </div>
+</body>
+</html>
+

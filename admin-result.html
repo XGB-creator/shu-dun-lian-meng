@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>数盾联盟 - 管理员模拟结果反馈</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <style>
+        body { overflow: hidden; }
+
+        /* 顶部头部栏 */
+        .header {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+            background: rgba(8, 28, 47, 0.95);
+            border-bottom: 2px solid #00e5ff;
+            padding: 0 20px;
+        }
+        .header-left-text { color: #fff; font-weight: bold; letter-spacing: 1px; white-space: nowrap; }
+        .header-center {
+            position: absolute;
+            left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            display: flex; align-items: center; gap: 12px;
+            font-size: 20px; color: #00e5ff; font-weight: bold;
+            text-shadow: 0 0 12px #00e5ff;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .center-logo { height: 40px; filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5)); }
+        .header-right-box { color: #888; font-size: 12px; display: flex; align-items: center; gap: 10px; }
+        .nav-btn {
+            display: inline-flex; align-items: center;
+            padding: 4px 10px;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 229, 255, 0.5);
+            background: rgba(0, 229, 255, 0.08);
+            color: #00e5ff; font-size: 12px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.25s;
+        }
+        .nav-btn:hover { background: #00e5ff; color: #000; box-shadow: 0 0 12px rgba(0, 229, 255, 0.5); }
+
+        /* 总体布局：左侧窄导航 + 右侧仪表盘网格 */
+        .layout {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            height: calc(100vh - 60px);
+        }
+
+        /* 左侧侧边栏 */
+        .sidebar {
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.2), rgba(0,8,16,0.95));
+            border-right: 1px solid rgba(0, 229, 255, 0.15);
+            padding: 18px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+        .sidebar-logo {
+            width: 40px; height: 40px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 229, 255, 0.5);
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 10px;
+            font-size: 20px;
+            color: #00e5ff;
+            box-shadow: 0 0 14px rgba(0,229,255,0.4);
+        }
+        .side-btn {
+            width: 100%;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 229, 255, 0.18);
+            background: rgba(0, 20, 40, 0.8);
+            color: #99dfff;
+            font-size: 11px;
+            padding: 8px 4px;
+            text-align: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .side-btn span {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 2px;
+        }
+        .side-btn:hover {
+            background: rgba(0, 229, 255, 0.15);
+            color: #00e5ff;
+            box-shadow: 0 0 12px rgba(0,229,255,0.35);
+        }
+
+        /* 右侧仪表盘网格 */
+        .dashboard-shell {
+            overflow: auto;
+        }
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 24px;
+        }
+
+        /* 通用卡片风格：16px 圆角 + 细描边 */
+        .card {
+            position: relative;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 229, 255, 0.16);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.10), transparent 55%),
+                        linear-gradient(145deg, rgba(6,18,36,0.96), rgba(2,8,20,0.98));
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.85);
+            padding: 16px 18px;
+            overflow: hidden;
+        }
+        .card-subtle {
+            border: 1px solid rgba(255,255,255,0.06);
+            background: linear-gradient(145deg, rgba(6,18,36,0.92), rgba(2,8,20,0.96));
+            box-shadow: 0 14px 30px rgba(0,0,0,0.75);
+        }
+        .card-center {
+            border: 1px solid rgba(0,229,255,0.4);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.22), transparent 60%),
+                        linear-gradient(145deg, rgba(10,26,52,0.96), rgba(4,12,28,0.98));
+            box-shadow: 0 24px 55px rgba(0,229,255,0.35);
+        }
+
+        /* 顶部 Hero 卡片（横跨三列） */
+        .hero-card {
+            grid-column: 1 / -1;
+            display: flex;
+            align-items: stretch;
+            gap: 18px;
+            min-height: 140px;
+        }
+        .hero-section {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .hero-metric-title {
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 6px;
+        }
+        .hero-metric-value {
+            font-size: 26px;
+            color: #00e5ff;
+            font-family: "Consolas", monospace;
+        }
+        .hero-metric-sub {
+            font-size: 11px;
+            color: #666;
+        }
+        .hero-center-title {
+            font-size: 20px;
+            color: #00e5ff;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+        .hero-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(0,229,255,0.55);
+            font-size: 11px;
+            color: #00e5ff;
+            background: rgba(0,229,255,0.12);
+        }
+        .hero-badge.red {
+            border-color: rgba(255,77,79,0.8);
+            color: #ff7875;
+            background: rgba(255,77,79,0.16);
+        }
+        .hero-desc {
+            margin-top: 8px;
+            font-size: 12px;
+            color: #999;
+        }
+
+        /* 预留环形图容器（左右） */
+        .hero-chart-shell {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: stretch;
+        }
+        .hero-gauge {
+            width: 112px;
+            height: 112px;
+            margin-bottom: 8px;
+            align-self: flex-start;
+        }
+        .hero-right .hero-gauge { align-self: flex-end; }
+        .hero-right .metric-label { text-align: right; }
+
+        /* 进度条：节点负载 / 模型精度 */
+        .metric-row { margin-top: 10px; }
+        .metric-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #888;
+            margin-bottom: 6px;
+        }
+        .metric-bar {
+            width: 100%;
+            height: 10px;
+            border-radius: 8px;
+            background: #111b2a;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04);
+        }
+        .metric-fill {
+            height: 100%;
+            border-radius: 8px;
+            background: linear-gradient(90deg, #00e5ff, #ffd666);
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+            width: 0%;
+            transition: width 0.6s ease-out;
+        }
+        .metric-ruler {
+            margin-top: 8px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: rgba(148,163,184,0.75);
+            letter-spacing: 0.2px;
+            width: 100%;
+        }
+        .metric-ruler span { position: relative; padding-top: 10px; }
+        .metric-ruler span::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 1px;
+            height: 8px;
+            background: rgba(0,229,255,0.35);
+        }
+
+        /* 文本与标签 */
+        .block-title {
+            font-size: 13px;
+            color: #00e5ff;
+            margin-bottom: 6px;
+        }
+        .list { font-size: 12px; color: #ccc; line-height: 1.8; }
+        .list b { color: #00e5ff; }
+        .list .warn { color: #ff7875; }
+
+        .tag-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .tag {
+            padding: 2px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            font-size: 11px;
+            color: #00e5ff;
+        }
+        .tag.red { border-color: rgba(255,77,79,0.6); color: #ff7875; }
+
+        .hint { font-size: 11px; color: #666; }
+
+        .mid-card {
+            margin-top: 10px;
+            padding: 22px 22px;
+            min-height: 190px;
+        }
+        .mid-card .list { line-height: 1.9; }
+
+        .center-card {
+            margin-top: 14px;
+            padding: 22px 22px 24px;
+            min-height: 170px;
+        }
+        .center-card .list { font-size: 13px; line-height: 1.95; }
+
+        @media (max-width: 960px) {
+            .layout { grid-template-columns: 90px 1fr; }
+            .dashboard-grid { grid-template-columns: repeat(2, 1fr); }
+            .hero-card { flex-direction: column; }
+        }
+        @media (max-width: 720px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left-box">
+            <span class="header-left-text">DATA SHIELD LEAGUE</span>
+        </div>
+        <div class="header-center">
+            <img src="logo.png" class="center-logo" alt="Logo">
+            <span>管理员模拟测试结果反馈</span>
+        </div>
+        <div class="header-right-box">
+            <span id="userLabel">Admin</span>
+            <a href="admin.html?view=v7" class="nav-btn">返回管理控制台</a>
+        </div>
+    </div>
+
+    <div class="layout">
+        <!-- 左侧侧边栏 -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">A</div>
+            <a href="admin.html?view=v7" class="side-btn">
+                <span>🧪</span>
+                返回模拟面板
+            </a>
+            <a href="admin.html?view=v7" class="side-btn">
+                <span>📊</span>
+                系统后台
+            </a>
+            <a href="index.html" class="side-btn">
+                <span>⌂</span>
+                返回首页
+            </a>
+        </aside>
+
+        <!-- 右侧仪表盘 -->
+        <main class="dashboard-shell">
+            <div class="dashboard-grid">
+
+                <!-- 顶部 Hero 卡片：横跨三列 -->
+                <section class="card hero-card">
+                    <!-- 左侧：节点负载 -->
+                    <div class="hero-section hero-chart-shell">
+                        <div class="hero-metric-title">本节点当前负载</div>
+                        <div id="loadGauge" class="hero-gauge"></div>
+                        <div class="metric-row">
+                            <div class="metric-label">
+                                <span>资源占用率</span>
+                                <span id="loadText">0%</span>
+                            </div>
+                            <div class="metric-bar"><div id="loadBar" class="metric-fill"></div></div>
+                            <div class="metric-ruler" aria-hidden="true">
+                                <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 中间：核心状态标题与标签 -->
+                    <div class="hero-section" style="align-items:center; text-align:center;">
+                        <div class="hero-center-title" id="resultTitle">模拟测试结果</div>
+                        <div>
+                            <span id="resultBadge" class="hero-badge">正常数据</span>
+                        </div>
+                        <div class="hero-desc">
+                            本页为管理员视角，用于审阅本次平台模拟测试的端侧审计结果与中心节点反馈。
+                        </div>
+                    </div>
+
+                    <!-- 右侧：模型精度 -->
+                    <div class="hero-section hero-chart-shell hero-right" style="text-align:right;">
+                        <div class="hero-metric-title">本地模型精度</div>
+                        <div id="accGauge" class="hero-gauge"></div>
+                        <div class="metric-row">
+                            <div class="metric-label">
+                                <span>当前评估</span>
+                                <span id="accText">0%</span>
+                            </div>
+                            <div class="metric-bar"><div id="accBar" class="metric-fill"></div></div>
+                            <div class="metric-ruler" aria-hidden="true">
+                                <span>0%</span><span>25%</span><span>50%</span><span>75%</span><span>100%</span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 卡片 A：提交方与节点 -->
+                <section class="card card-subtle mid-card">
+                    <div class="block-title">提交方与涉及节点</div>
+                    <div id="summary" class="list"></div>
+                    <div class="tag-row" id="tagRow"></div>
+                </section>
+
+                <!-- 卡片 B：数据类型与安全状态 -->
+                <section class="card card-subtle mid-card">
+                    <div class="block-title">数据类型与安全状态</div>
+                    <div id="dataStatus" class="list"></div>
+                    <div class="hint">
+                        显示本次上报的数据类型及其安全性评估结果，仅针对当前这一批次的数据。
+                    </div>
+                </section>
+
+                <!-- 卡片 C：本地梯度与特征审计 -->
+                <section class="card card-subtle mid-card">
+                    <div class="block-title">本地梯度与特征审计 (Gradient Profile)</div>
+                    <div id="gradientAudit" class="list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                </section>
+
+                <!-- 卡片 D：中心节点响应 -->
+                <section class="card card-subtle">
+                    <div class="block-title">中心节点（广州大学）的响应</div>
+                    <div id="centerResp" class="list"></div>
+                </section>
+
+                <!-- 子批次污染穿透审计：子文件夹粒度输出 -->
+                <section class="card card-subtle" style="margin-top: 14px; padding: 22px; min-height: 170px;">
+                    <div class="block-title">各部分数据污染审计 (Data Partition Audit)</div>
+                    <div id="adminSubFolderAuditList" class="list" style="display:flex; flex-direction:column; gap:6px;"></div>
+                </section>
+
+                <!-- 卡片 E：加密传输特征 -->
+                <section class="card card-subtle" style="margin-top: 14px; padding: 22px; min-height: 170px;">
+                    <div class="block-title">加密传输特征 (Trace Details)</div>
+                    <div id="traceDetails" class="list" style="display:flex; flex-direction:column; gap:8px;"></div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function parseQuery() {
+            try {
+                const url = new URL(window.location.href);
+                const p = url.searchParams;
+                const fromNodes = (p.get('fromNodes') || '').split(',').map(s => s.trim()).filter(Boolean);
+                const ext = p.get('ext') || '未知格式';
+                return {
+                    fromNodes,
+                    fromUser: p.get('fromUser') || 'admin',
+                    dataset: p.get('dataset') || 'data',
+                    poisoned: p.get('poisoned') === '1',
+                    ratio: parseFloat(p.get('ratio') || '0') || 0,
+                    totalScanned: parseInt(p.get('totalScanned') || '0', 10) || 0,
+                    typedTotal: parseInt(p.get('typedTotal') || '0', 10) || 0,
+                    poisonedCount: parseInt(p.get('poisonedCount') || '0', 10) || 0,
+                    cleanCount: parseInt(p.get('cleanCount') || '0', 10) || 0,
+                    labelFlipCount: parseInt(p.get('labelFlipCount') || '0', 10) || 0,
+                    backdoorCount: parseInt(p.get('backdoorCount') || '0', 10) || 0,
+                    ext
+                };
+            } catch (e) {
+                return { fromNodes: [], fromUser: 'admin', dataset: 'data', poisoned: false, ratio: 0, totalScanned: 0, typedTotal: 0, poisonedCount: 0, cleanCount: 0, labelFlipCount: 0, backdoorCount: 0, ext: '未知格式' };
+            }
+        }
+
+        const info = parseQuery();
+        const datasetMap = { image: '图像数据', text: '文本数据', iot: 'IoT 设备日志', medical: '医疗数据' };
+        const datasetLabel = datasetMap[info.dataset] || info.dataset;
+        const nodesLabel = info.fromNodes.length ? info.fromNodes.join('、') : '未指定节点';
+
+        const userName = info.fromUser || 'Admin';
+        document.getElementById('userLabel').innerText = 'Admin: ' + userName;
+        (function updateSidebarAvatar() {
+            const logoEl = document.querySelector('.sidebar-logo');
+            if (!logoEl) return;
+            const raw = String(userName || '').trim();
+            const nameCore = raw.startsWith('@') ? raw.slice(1) : raw.replace(/\[Admin Test\]/, '').trim();
+            const initial = nameCore ? nameCore.charAt(0).toUpperCase() : 'A';
+            logoEl.textContent = initial;
+        })();
+
+        const titleEl = document.getElementById('resultTitle');
+        const badgeEl = document.getElementById('resultBadge');
+        const summaryEl = document.getElementById('summary');
+        const tagRowEl = document.getElementById('tagRow');
+        const centerEl = document.getElementById('centerResp');
+        const dataStatusEl = document.getElementById('dataStatus');
+        const gradientAuditEl = document.getElementById('gradientAudit');
+        const loadTextEl = document.getElementById('loadText');
+        const accTextEl = document.getElementById('accText');
+        const loadBarEl = document.getElementById('loadBar');
+        const accBarEl = document.getElementById('accBar');
+        const adminSubFolderAuditListEl = document.getElementById('adminSubFolderAuditList');
+        const traceDetailsEl = document.getElementById('traceDetails');
+
+        const ratioPct = Number.isFinite(info.ratio) ? info.ratio : 0;
+        const isCritical = info.poisoned && ratioPct >= 25;
+
+        const baseLoad = info.poisoned ? (88 + Math.random() * 8) : (45 + Math.random() * 20);
+        const baseAcc = info.poisoned ? (62 + Math.random() * 13) : (92 + Math.random() * 4);
+        loadTextEl.innerText = baseLoad.toFixed(1) + '%';
+        accTextEl.innerText = baseAcc.toFixed(1) + '%';
+        setTimeout(() => {
+            loadBarEl.style.width = baseLoad.toFixed(1) + '%';
+            if (baseLoad > 85) {
+                loadBarEl.style.background = 'linear-gradient(90deg, #ff4d4f, #ff7875)';
+            }
+            accBarEl.style.width = baseAcc.toFixed(1) + '%';
+        }, 50);
+
+        function initGauge(elId, value, color) {
+            const el = document.getElementById(elId);
+            if (!el || typeof echarts === 'undefined') return null;
+            const chart = echarts.init(el);
+            chart.setOption({
+                series: [{
+                    type: 'gauge',
+                    startAngle: 210,
+                    endAngle: -30,
+                    min: 0,
+                    max: 100,
+                    center: ['50%', '55%'], // 使用百分比，避免在容器被压扁时变椭圆
+                    splitNumber: 5,
+                    radius: '100%',
+                    axisLine: {
+                        lineStyle: {
+                            width: 10,
+                            color: [[1, 'rgba(255,255,255,0.08)']]
+                        }
+                    },
+                    progress: {
+                        show: true,
+                        width: 10,
+                        roundCap: true,
+                        itemStyle: {
+                            color: color
+                        }
+                    },
+                    axisTick: { show: true, length: 5, lineStyle: { color: 'rgba(0,229,255,0.35)' } },
+                    splitLine: { show: true, length: 10, lineStyle: { color: 'rgba(0,229,255,0.25)' } },
+                    axisLabel: { show: false },
+                    pointer: { show: false },
+                    title: { show: false },
+                    detail: {
+                        valueAnimation: true,
+                        formatter: '{value}%',
+                        color: '#e5f9ff',
+                        fontSize: 18,
+                        fontFamily: 'Consolas',
+                        offsetCenter: [0, '10%']
+                    },
+                    data: [{ value: +value.toFixed(1) }]
+                }]
+            });
+            return chart;
+        }
+
+        const loadGauge = initGauge('loadGauge', baseLoad, baseLoad > 85 ? '#ff4d4f' : '#00e5ff');
+        const accGauge = initGauge('accGauge', baseAcc, info.poisoned ? '#ff4d4f' : '#52c41a');
+        window.addEventListener('resize', () => {
+            try { loadGauge && loadGauge.resize(); } catch (e) {}
+            try { accGauge && accGauge.resize(); } catch (e) {}
+        });
+
+        function renderActorTags(text) {
+            const actors = String(text || '')
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+            const picked = actors.length ? actors : ['Admin'];
+            const isMulti = picked.length > 1;
+            const tagsHtml = picked.map(a => {
+                const name = a.startsWith('@') ? a : ('@' + a);
+                return `<span style="color:#d8b4fe; font-weight:bold; text-shadow:0 0 8px rgba(216,180,254,0.4);">${name}</span>`;
+            }).join('<span style="color:#64748b;">, </span>');
+            return tagsHtml + (isMulti ? ' <em style="color:#94a3b8; font-style:normal; font-size:11px; text-shadow:0 0 6px rgba(148,163,184,0.4);">[Multi-Sig]</em>' : '');
+        }
+
+        if (info.poisoned) {
+            titleEl.innerText = '检测到疑似投毒模拟';
+            badgeEl.classList.add('red');
+            badgeEl.innerText = '存在投毒行为';
+
+            summaryEl.innerHTML = `
+                - 本次由 ${renderActorTags(userName)} 发起的模拟测试中，<b class="warn">检测到疑似投毒样本</b>。<br/>
+                - 涉及学校节点：<b class="warn">${nodesLabel}</b>。
+            `;
+            tagRowEl.innerHTML = `
+                <span class="tag red">投毒告警</span>
+                <span class="tag">管理员模拟流量</span>
+                <span class="tag">中心节点：广州大学</span>
+            `;
+            centerEl.innerHTML = `
+                - ⚠️ 模型梯度遭拦截，拒绝聚合；中心节点已标记上述学校节点为${isCritical ? '高风险源' : '疑似风险源'}，后续训练将对其数据进行降权或隔离处理。<br/>
+                - 管理员可在系统后台中查看详细攻击日志、重新配置聚合与防御策略。<br/>
+                - 该行为会被记录用于后续追踪与模型鲁棒性评估。
+            `;
+            if (dataStatusEl) {
+                dataStatusEl.innerHTML = `
+                    <div style="margin-bottom:6px;">📁 数据集名称：<span style="color:#00e5ff;">${datasetLabel}</span> (共 ${info.fromNodes.length} 个节点分片)</div>
+                    <div style="margin-bottom:6px;">📄 数据格式：<span style="color:#00e5ff;">${info.ext}</span> 文件集</div>
+                    <div style="margin-bottom:8px;">⚠️ 污染样本占比：<span style="color:#ff4d4f; font-weight:bold; font-size:14px;">${(+info.ratio || 0).toFixed(2)}%</span></div>
+                    <div>🛡️ 模拟结论：<span style="color:#ff4d4f; font-weight:bold; text-shadow:0 0 8px rgba(255,77,79,0.3); background: rgba(255,77,79,0.15); border: 1px solid rgba(255,77,79,0.4); padding: 3px 10px; border-radius: 12px; display:inline-block;">已拦截并丢弃异常梯度 (Taint · Simulation)</span></div>
+                `;
+            }
+            if (gradientAuditEl) {
+                const sparsity = (42.1 + Math.random() * 6.4).toFixed(1);
+                const l2 = (8.5 + Math.random() * 2.0).toFixed(2);
+                gradientAuditEl.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>梯度稀疏度 (Sparsity)</span>
+                        <span style="color:#00e5ff; font-family:Consolas;">${sparsity}%</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>差分隐私加噪 (DP Noise)</span>
+                        <span style="color:#a5b4fc; font-family:Consolas;">Laplace 机制 (ε=1.5)</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>L2 范数 (L2 Norm)</span>
+                        <span style="color:#ff4d4f; font-weight:bold; text-shadow:0 0 8px rgba(255,77,79,0.45); font-family:Consolas;">${l2}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>特征偏移度 (Feature Deviation)</span>
+                        <span style="color:#ff4d4f; font-weight:bold; text-shadow:0 0 10px rgba(255,77,79,0.6); font-family:Consolas;">⚠️ 极高 (分布异常)</span>
+                    </div>
+                `;
+            }
+        } else {
+            titleEl.innerText = '模拟测试通过';
+            badgeEl.innerText = '正常数据';
+            summaryEl.innerHTML = `
+                - 本次由 ${renderActorTags(userName)} 发起的模拟测试未检测到明显异常。<br/>
+                - 涉及学校节点：<b>${nodesLabel}</b>。
+            `;
+            tagRowEl.innerHTML = `
+                <span class="tag">正常数据</span>
+                <span class="tag">参与联邦训练（模拟）</span>
+                <span class="tag">中心节点：广州大学</span>
+            `;
+            centerEl.innerHTML = `
+                - ✅ 数据接入成功，中心节点（广州大学）已接收本次数据并纳入后续联邦训练轮次。<br/>
+                - 若后续发现可疑模式，系统会自动调整该节点的权重并向管理员发出提示。<br/>
+                - 你可以稍后再次登录查看“我的安全概览”中的统计变化。
+            `;
+            if (dataStatusEl) {
+                dataStatusEl.innerHTML = `
+                    <div style="margin-bottom:6px;">📁 数据集名称：<span style="color:#00e5ff;">${datasetLabel}</span> (共 ${info.fromNodes.length} 个节点分片)</div>
+                    <div style="margin-bottom:6px;">📄 数据格式：<span style="color:#00e5ff;">${info.ext}</span> 文件集</div>
+                    <div style="margin-bottom:8px;">✅ 污染样本占比：<span style="color:#52c41a;">0.00% (干净无毒)</span></div>
+                    <div>🛡️ 模拟结论：<span style="color:#52c41a; font-weight:bold; text-shadow:0 0 8px rgba(82,196,26,0.3);">安全放行，已并入联邦聚合队列 (Simulation)</span></div>
+                `;
+            }
+            if (gradientAuditEl) {
+                const sparsity = (42.1 + Math.random() * 6.4).toFixed(1);
+                const l2 = (1.1 + Math.random() * 0.3).toFixed(2);
+                gradientAuditEl.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>梯度稀疏度 (Sparsity)</span>
+                        <span style="color:#00e5ff; font-family:Consolas;">${sparsity}%</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>差分隐私加噪 (DP Noise)</span>
+                        <span style="color:#a5b4fc; font-family:Consolas;">Laplace 机制 (ε=1.5)</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>L2 范数 (L2 Norm)</span>
+                        <span style="color:#22c55e; font-weight:bold; font-family:Consolas;">${l2}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; gap:12px;">
+                        <span>特征偏移度 (Feature Deviation)</span>
+                        <span style="color:#52c41a; font-weight:bold; text-shadow:0 0 6px rgba(82,196,26,0.4); font-family:Consolas;">✅ &lt; 0.05 (基线吻合)</span>
+                    </div>
+                `;
+            }
+        }
+
+        if (traceDetailsEl) {
+            const payloadSize = (info.fromNodes.length * (Math.random() * 15 + 12)).toFixed(1);
+            const shortHash = '0x' +
+                Math.random().toString(16).slice(2, 10) +
+                '...' +
+                Math.random().toString(16).slice(2, 6);
+            const hasMultiActors = (info.fromUser || '').includes(',');
+            const hasMultiNodes = Array.isArray(info.fromNodes) && info.fromNodes.length > 1;
+            const sigType = (hasMultiActors || hasMultiNodes)
+                ? '<span style="color:#d8b4fe;">Multi-Sig (跨节点联合签名通过)</span>'
+                : 'ECDSA (单节点验证通过)';
+
+            traceDetailsEl.innerHTML = `
+                <div style="display:flex; justify-content:space-between; gap:12px;"><span>通信协议</span><b>TLS 1.3 (SMC 密文通道)</b></div>
+                <div style="display:flex; justify-content:space-between; gap:12px;"><span>载荷体积</span><b>${payloadSize} MB</b></div>
+                <div style="display:flex; justify-content:space-between; gap:12px;"><span>区块校验哈希</span><b style="color:#d8b4fe;">${shortHash}</b></div>
+                <div style="display:flex; justify-content:space-between; gap:12px;"><span>签名状态</span><b style="color:#52c41a;">${sigType}</b></div>
+            `;
+        }
+
+        // 各部分数据污染审计：从 sessionStorage.latestFolderStats 动态渲染，子标题与真实子文件夹名一致
+        (function renderSubFolderAuditList() {
+            if (!adminSubFolderAuditListEl) return;
+            adminSubFolderAuditListEl.innerHTML = '';
+
+            function escHtml(s) {
+                return String(s)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/'/g, '&#39;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            let latest = null;
+            try {
+                const raw = sessionStorage.getItem('latestFolderStats');
+                latest = raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                latest = null;
+            }
+
+            if (!latest || typeof latest !== 'object') {
+                adminSubFolderAuditListEl.innerHTML = `<div style="color:#64748b;">暂无子批次分层审计数据。</div>`;
+                return;
+            }
+
+            const entries = Object.entries(latest);
+            if (!entries.length) {
+                adminSubFolderAuditListEl.innerHTML = `<div style="color:#64748b;">暂无子批次分层审计数据。</div>`;
+                return;
+            }
+
+            for (const [folderName, st] of entries) {
+                const total = Number(st?.total || 0);
+                const poisoned = Number(st?.poisoned || 0);
+                const isSafe = !!st?.isSafe;
+                const ratePct = total > 0 ? (poisoned / total) * 100 : 0;
+
+                const row = document.createElement('div');
+                row.style.display = 'flex';
+                row.style.justifyContent = 'space-between';
+                row.style.alignItems = 'baseline';
+                row.style.gap = '12px';
+                row.style.fontFamily = 'Consolas, monospace';
+
+                const disp = escHtml(folderName);
+                const left = document.createElement('span');
+                if (isSafe) {
+                    left.innerHTML = `<span style="color:#52c41a;">[Secure] 批次 '${disp}'</span>`;
+                } else {
+                    left.innerHTML = `<span style="color:#94a3b8;">[Audit] 批次 '${disp}'</span>`;
+                }
+
+                const right = document.createElement('span');
+                right.style.fontWeight = '700';
+                if (isSafe) {
+                    right.style.color = '#52c41a';
+                    right.textContent = `样本量: ${total} · 干净无毒 (0%)`;
+                } else if (poisoned > 0) {
+                    right.style.color = '#ff4d4f';
+                    right.style.textShadow = '0 0 8px rgba(255,77,79,0.25)';
+                    right.textContent = `异常: ${poisoned} · 局部污染: ${ratePct.toFixed(1)}%`;
+                } else {
+                    right.style.color = '#94a3b8';
+                    right.style.fontWeight = '700';
+                    right.textContent = `样本量: ${total} · 干净无毒 (0%)`;
+                }
+
+                row.appendChild(left);
+                row.appendChild(right);
+                adminSubFolderAuditListEl.appendChild(row);
+            }
+        })();
+    </script>
+</body>
+</html>
+

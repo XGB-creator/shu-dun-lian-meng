@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数盾联盟 - 普通用户登录</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { overflow: hidden; }
+
+        /* Header 复用 index/admin 的结构与视觉 */
+        .header {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+            background: rgba(8, 28, 47, 0.95);
+            border-bottom: 2px solid #00e5ff;
+            padding: 0 20px;
+            box-shadow: 0 5px 15px rgba(0, 229, 255, 0.1);
+            z-index: 10;
+        }
+        .header-left-box { width: 320px; display: flex; align-items: center; z-index: 10; }
+        .header-right-box { width: 320px; display: flex; justify-content: flex-end; align-items: center; z-index: 10; color: #888; font-size: 13px; }
+        .header-left-text { color: #fff; font-weight: bold; letter-spacing: 1px; white-space: nowrap; }
+        .header-center {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            font-size: 24px;
+            color: #00e5ff;
+            font-weight: bold;
+            text-shadow: 0 0 15px #00e5ff;
+            letter-spacing: 2px;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .center-logo { height: 48px; filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5)); }
+
+        /* 登录主区域 */
+        .login-wrap {
+            height: calc(100vh - 60px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .login-card {
+            width: min(440px, 92vw);
+            background: rgba(0, 20, 40, 0.65);
+            border: 1px solid rgba(0, 229, 255, 0.18);
+            backdrop-filter: blur(8px);
+            box-shadow: 0 0 24px rgba(0, 0, 0, 0.55);
+            padding: 26px 26px 22px;
+            position: relative;
+        }
+        .login-card::before,
+        .login-card::after {
+            content: '';
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-color: #00e5ff;
+            border-style: solid;
+            pointer-events: none;
+            opacity: 0.9;
+        }
+        .login-card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+        .login-card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+        .login-title {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .login-title h2 {
+            font-size: 18px;
+            color: #00e5ff;
+            letter-spacing: 0.5px;
+            font-weight: 800;
+        }
+        .login-title .sub {
+            font-size: 12px;
+            color: #888;
+            white-space: nowrap;
+        }
+
+        .form-row { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+        .form-label { font-size: 12px; color: #aaa; letter-spacing: 0.2px; }
+        .tech-input {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px;
+            border-radius: 3px;
+            background: rgba(1, 8, 18, 0.7);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            color: #fff;
+            outline: none;
+            transition: box-shadow 0.25s, border-color 0.25s, background 0.25s;
+        }
+        .tech-input::placeholder { color: rgba(255, 255, 255, 0.25); }
+        .tech-input:focus {
+            border-color: rgba(0, 229, 255, 0.6);
+            box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12);
+            background: rgba(1, 8, 18, 0.9);
+        }
+        .password-row { position: relative; }
+        .password-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .toggle-pass {
+            height: 24px;
+            padding: 0 10px;
+            border-radius: 2px;
+            font-size: 11px;
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            background: rgba(0, 229, 255, 0.08);
+            color: #00e5ff;
+            cursor: pointer;
+            transition: all 0.25s;
+            flex-shrink: 0;
+        }
+        .toggle-pass:hover { border-color: rgba(0, 229, 255, 0.6); background: rgba(0, 229, 255, 0.16); }
+
+        .row-split {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 10px 0 16px;
+        }
+        .remember {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            color: #888;
+            cursor: pointer;
+            user-select: none;
+        }
+        .remember input { accent-color: #00e5ff; }
+        .hint-link {
+            font-size: 12px;
+            color: #00e5ff;
+            text-decoration: none;
+            opacity: 0.85;
+            transition: opacity 0.25s;
+        }
+        .hint-link:hover { opacity: 1; text-decoration: underline; }
+
+        .login-actions { display: flex; gap: 10px; }
+        .btn-primary {
+            flex: 1;
+            height: 40px;
+            border-radius: 3px;
+            border: 1px solid rgba(0, 229, 255, 0.6);
+            background: rgba(0, 229, 255, 0.12);
+            color: #00e5ff;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .btn-primary:hover { background: #00e5ff; color: #000; box-shadow: 0 0 16px rgba(0, 229, 255, 0.35); }
+        .btn-secondary {
+            height: 40px;
+            padding: 0 14px;
+            border-radius: 3px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            background: rgba(255, 255, 255, 0.06);
+            color: #ccc;
+            cursor: pointer;
+            transition: all 0.25s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-secondary:hover { border-color: rgba(255, 255, 255, 0.28); color: #fff; }
+
+        .msg {
+            margin-top: 12px;
+            font-size: 12px;
+            color: #888;
+            min-height: 18px;
+        }
+        .msg.error { color: #ff4d4f; text-shadow: 0 0 10px rgba(255, 77, 79, 0.22); }
+        .msg.ok { color: #52c41a; text-shadow: 0 0 10px rgba(82, 196, 26, 0.18); }
+        .footer-tip {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 11px;
+            color: #666;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left-box">
+            <span class="header-left-text">DATA SHIELD LEAGUE</span>
+            <a href="index.html" class="nav-btn" style="margin-left: 20px;">
+                <span class="btn-icon">↩</span> 返回首页
+            </a>
+        </div>
+        <div class="header-center">
+            <img src="logo.png" class="center-logo" alt="Logo">
+            <span>数盾联盟数据投毒检测平台</span>
+        </div>
+        <div class="header-right-box">
+            Role: User | <span id="time" style="margin-left:8px;"></span>
+        </div>
+    </div>
+
+    <div class="login-wrap">
+        <div class="login-card">
+            <div class="login-title">
+                <h2>普通用户登录</h2>
+                <div class="sub">User Sign-in</div>
+            </div>
+
+            <form id="loginForm" autocomplete="on">
+                <div class="form-row">
+                    <div class="form-label">账号 / 用户名</div>
+                    <input id="username" class="tech-input" type="text" placeholder="请输入用户名" autocomplete="username" />
+                </div>
+
+                <div class="form-row password-row">
+                    <div class="password-head">
+                        <div class="form-label">密码</div>
+                        <button id="togglePass" class="toggle-pass" type="button">显示</button>
+                    </div>
+                    <input id="password" class="tech-input" type="password" placeholder="请输入密码" autocomplete="current-password" />
+                </div>
+
+                <div class="row-split">
+                    <label class="remember">
+                        <input id="remember" type="checkbox" />
+                        记住账号（本地）
+                    </label>
+                    <label class="remember">
+                        <input id="rememberPwd" type="checkbox" />
+                        记住密码（本地）
+                    </label>
+                    <a class="hint-link" href="admin-login.html" title="需要管理员入口？">管理员入口</a>
+                </div>
+
+                <div class="login-actions">
+                    <button id="submitBtn" class="btn-primary" type="submit">登录</button>
+                    <a class="btn-secondary" href="index.html">取消</a>
+                </div>
+
+                <div id="msg" class="msg"></div>
+            </form>
+
+            <div class="footer-tip">
+                提示：这是前端演示登录页（未接后端）。当前演示账号为 user / user，登录后进入普通用户工作台。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function pad2(n) { return String(n).padStart(2, '0'); }
+        function updateTime() {
+            const d = new Date();
+            const s = `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+            document.getElementById('time').innerText = s;
+        }
+        setInterval(updateTime, 1000);
+        updateTime();
+
+        const usernameEl = document.getElementById('username');
+        const passwordEl = document.getElementById('password');
+        const rememberEl = document.getElementById('remember');
+        const rememberPwdEl = document.getElementById('rememberPwd');
+        const msgEl = document.getElementById('msg');
+        const submitBtn = document.getElementById('submitBtn');
+        const togglePass = document.getElementById('togglePass');
+
+        const savedUser = localStorage.getItem('dsl_user_username');
+        const savedPwd = localStorage.getItem('dsl_user_password');
+        if (savedUser) {
+            usernameEl.value = savedUser;
+            rememberEl.checked = true;
+        }
+        if (savedPwd) {
+            passwordEl.value = savedPwd;
+            rememberPwdEl.checked = true;
+        }
+        (passwordEl.value ? passwordEl : usernameEl).focus();
+
+        togglePass.addEventListener('click', () => {
+            const show = passwordEl.type === 'password';
+            passwordEl.type = show ? 'text' : 'password';
+            togglePass.innerText = show ? '隐藏' : '显示';
+        });
+
+        function setMsg(type, text) {
+            msgEl.className = 'msg' + (type ? (' ' + type) : '');
+            msgEl.innerText = text || '';
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const u = (usernameEl.value || '').trim();
+            const p = (passwordEl.value || '').trim();
+
+            if (!u) return setMsg('error', '请输入用户名。');
+            if (!p) return setMsg('error', '请输入密码。');
+
+            // 简单前端校验：用户名 = user 且密码 = user
+            if (u !== 'user' || p !== 'user') {
+                return setMsg('error', '用户名或密码错误（演示账号：user / user）');
+            }
+
+            if (rememberEl.checked) localStorage.setItem('dsl_user_username', u);
+            else localStorage.removeItem('dsl_user_username');
+
+            if (rememberPwdEl.checked) localStorage.setItem('dsl_user_password', p);
+            else localStorage.removeItem('dsl_user_password');
+
+            setMsg('', '');
+            submitBtn.disabled = true;
+            submitBtn.innerText = '验证中...';
+
+            setTimeout(() => {
+                setMsg('ok', '登录成功，正在进入普通用户工作台...');
+                localStorage.setItem('dsl_user_session', JSON.stringify({ username: u, ts: Date.now() }));
+                setTimeout(() => { window.location.href = 'user-portal.html'; }, 600);
+            }, 600);
+        });
+    </script>
+</body>
+</html>
+

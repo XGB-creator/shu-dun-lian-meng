@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>数盾联盟 - 普通用户工作台</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/echarts/dist/echarts.min.js"></script>
+    <style>
+        body { overflow: hidden; }
+
+        .header {
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 60px;
+            background: rgba(8, 28, 47, 0.95);
+            border-bottom: 2px solid #00e5ff;
+            padding: 0 20px;
+        }
+        .header-left-box { width: 320px; display: flex; align-items: center; gap: 10px; z-index: 10; }
+        .header-left-text { color: #fff; font-weight: bold; letter-spacing: 1px; white-space: nowrap; }
+        .header-center {
+            position: absolute;
+            left: 50%; top: 50%;
+            transform: translate(-50%, -50%);
+            display: flex; align-items: center; gap: 12px;
+            font-size: 20px; color: #00e5ff; font-weight: bold;
+            text-shadow: 0 0 12px #00e5ff;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        .center-logo { height: 40px; filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.5)); }
+        .header-right-box { width: 320px; display: flex; justify-content: flex-end; align-items: center; gap: 8px; color: #888; font-size: 13px; }
+        .nav-btn {
+            display: inline-flex; align-items: center;
+            padding: 4px 10px;
+            border-radius: 2px;
+            border: 1px solid rgba(0, 229, 255, 0.5);
+            background: rgba(0, 229, 255, 0.1);
+            color: #00e5ff; font-size: 12px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+        .nav-btn:hover { background: #00e5ff; color: #000; box-shadow: 0 0 10px rgba(0, 229, 255, 0.5); }
+
+        .portal-layout {
+            height: calc(100vh - 60px);
+            padding: 22px 24px;
+            display: flex;
+            justify-content: center;
+            align-items: stretch;
+        }
+        .portal-inner {
+            width: min(1180px, 100%);
+            display: grid;
+            grid-template-columns: 1.15fr 1.25fr;
+            gap: 18px;
+        }
+        .portal-card {
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.16), transparent 55%),
+                        radial-gradient(circle at 100% 100%, rgba(0, 40, 80, 0.6), rgba(0, 10, 24, 0.9));
+            border: 1px solid rgba(0, 229, 255, 0.18);
+            padding: 18px 20px;
+            position: relative;
+            backdrop-filter: blur(8px);
+            border-radius: 10px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.7);
+        }
+        .portal-card--overview { display: flex; flex-direction: column; height: 100%; }
+        .portal-card--overview .welcome-main { flex: 0 0 auto; }
+        .portal-card::before,
+        .portal-card::after {
+            content: '';
+            position: absolute;
+            width: 10px; height: 10px;
+            border-color: #00e5ff; border-style: solid;
+        }
+        .portal-card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+        .portal-card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+        .portal-title {
+            font-size: 15px; color: #00e5ff; font-weight: bold;
+            border-left: 3px solid #00e5ff;
+            padding-left: 10px; margin-bottom: 14px;
+        }
+
+        .welcome-main { display: flex; flex-direction: column; gap: 14px; }
+        .welcome-user { font-size: 14px; color: #fff; }
+        .welcome-user span { color: #00e5ff; font-weight: bold; }
+        .summary-row { display: flex; gap: 10px; margin-bottom: 6px; }
+        .summary-pill {
+            flex: 1;
+            background: linear-gradient(135deg, rgba(0, 229, 255, 0.12), rgba(0, 229, 255, 0.02));
+            border-radius: 4px;
+            padding: 10px 12px;
+            border: 1px solid rgba(0, 229, 255, 0.16);
+            font-size: 12px;
+            color: #ccc;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .summary-pill:hover {
+            background: linear-gradient(135deg, rgba(0, 229, 255, 0.22), rgba(0, 229, 255, 0.04));
+            border-color: rgba(0, 229, 255, 0.6);
+            box-shadow: 0 8px 24px rgba(0, 229, 255, 0.25);
+            transform: translateY(-2px);
+        }
+        .summary-pill strong { display: block; font-size: 16px; color: #00e5ff; margin-bottom: 4px; }
+
+        .timeline { margin-top: 4px; font-size: 12px; color: #888; }
+        .timeline-item { margin-bottom: 4px; }
+        .timeline-item span { color: #00e5ff; margin-right: 6px; }
+
+        /* 左侧补充模块：本地资源运行状态 */
+        .resource-module {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+        .resource-title {
+            font-size: 12px;
+            color: #00e5ff;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .resource-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .audit-panel {
+            margin-top: 12px;
+            background: rgba(0,0,0,0.25);
+            border: 1px solid rgba(0,229,255,0.1);
+            border-radius: 6px;
+            padding: 12px;
+            font-family: Consolas, 'Consolas', monospace;
+            font-size: 11px;
+            color: #888;
+            line-height: 1.7;
+            flex-grow: 1;
+            overflow-y: auto;
+            min-height: 140px;
+        }
+        .audit-panel .audit-title {
+            color: rgba(0, 229, 255, 0.85);
+            font-weight: 900;
+            letter-spacing: 0.3px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .audit-title .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 8px rgba(34,197,94,0.9);
+            position: relative;
+        }
+        .audit-title .live-dot::after {
+            content: "";
+            position: absolute;
+            inset: -4px;
+            border-radius: 999px;
+            border: 1px solid rgba(34,197,94,0.8);
+            animation: livePulse 1.4s ease-out infinite;
+        }
+        .audit-title .live-text {
+            font-size: 10px;
+            color: rgba(148,163,184,0.9);
+            letter-spacing: 0.18em;
+        }
+        @keyframes livePulse {
+            0% { opacity: 0.9; transform: scale(0.9); }
+            70% { opacity: 0; transform: scale(1.4); }
+            100% { opacity: 0; transform: scale(1.4); }
+        }
+        .audit-line {
+            white-space: pre-wrap;
+            padding: 2px 6px;
+            border-radius: 4px;
+            transition: background 0.18s ease, border-color 0.18s ease;
+            border: 1px solid transparent;
+        }
+        .audit-line:hover {
+            background: rgba(0,229,255,0.06);
+            border-color: rgba(0,229,255,0.35);
+            color: #e5f9ff;
+        }
+        .ring {
+            --p: 45; /* percent */
+            --c: #00e5ff;
+            display: grid;
+            grid-template-columns: 70px 1fr;
+            gap: 14px;
+            align-items: center;
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 229, 255, 0.12);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.10), transparent 55%),
+                        rgba(0, 5, 12, 0.92);
+            box-shadow: 0 14px 32px rgba(0,0,0,0.85);
+            animation: ringPulse 2.8s ease-in-out infinite;
+        }
+        .ring .circle-wrap {
+            position: relative;
+            width: 64px;
+            height: 64px;
+        }
+        .ring .circle {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            /* 底层暗色轨道 */
+            background:
+                radial-gradient(circle at 50% 50%, rgba(0,0,0,0.9) 55%, transparent 56%),
+                conic-gradient(from -90deg, rgba(255,255,255,0.06) 0deg, rgba(255,255,255,0.02) 360deg);
+            box-shadow:
+                0 0 0 1px rgba(255,255,255,0.04),
+                inset 0 0 22px rgba(0,0,0,0.9);
+            overflow: hidden;
+        }
+        .ring .circle::before {
+            /* 霓虹进度光环：用 mask 镂空成极细发光圈 */
+            content: "";
+            position: absolute;
+            inset: 4px;
+            border-radius: 50%;
+            background:
+                conic-gradient(from -90deg,
+                    var(--c) calc(var(--p) * 1%),
+                    rgba(0,0,0,0) 0
+                );
+            mask-image: radial-gradient(circle,
+                transparent 68%,
+                #000 72%,
+                #000 100%
+            );
+            -webkit-mask-image: radial-gradient(circle,
+                transparent 68%,
+                #000 72%,
+                #000 100%
+            );
+            box-shadow:
+                0 0 10px rgba(0, 229, 255, 0.75),
+                0 0 22px rgba(0, 229, 255, 0.55);
+        }
+        .ring .circle::after {
+            /* 极细虚线刻度圈（HUD 风格） */
+            content: "";
+            position: absolute;
+            inset: 7px;
+            border-radius: 50%;
+            border: 1px dashed rgba(148,163,184,0.45);
+            box-shadow: 0 0 6px rgba(15,23,42,0.9);
+        }
+        .ring .pct {
+            position: absolute;
+        }
+        .ring .circle-wrap .pct {
+            inset: 0;
+            display: grid;
+            place-items: center;
+            font-family: Consolas, monospace;
+            font-weight: 900;
+            font-size: 14px;
+            color: #e5f9ff;
+            text-shadow:
+                0 0 6px rgba(0,229,255,0.65),
+                0 0 14px rgba(0,229,255,0.55);
+        }
+        .ring .meta .k {
+            font-size: 11px;
+            color: rgba(191,219,254,0.95);
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+        .ring .meta .v {
+            font-size: 11px;
+            color: rgba(148,163,184,0.95);
+            margin-top: 4px;
+        }
+        @keyframes ringPulse {
+            0% {
+                box-shadow: 0 14px 32px rgba(0,0,0,0.85),
+                            0 0 0 rgba(0,229,255,0.0);
+                border-color: rgba(0,229,255,0.16);
+            }
+            50% {
+                box-shadow: 0 18px 40px rgba(0,0,0,0.92),
+                            0 0 18px rgba(0,229,255,0.38);
+                border-color: rgba(0,229,255,0.32);
+            }
+            100% {
+                box-shadow: 0 14px 32px rgba(0,0,0,0.85),
+                            0 0 0 rgba(0,229,255,0.0);
+                border-color: rgba(0,229,255,0.16);
+            }
+        }
+
+        .ticket-list { margin-top: 6px; font-size: 12px; color: #ccc; }
+        .ticket-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .ticket-tag { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid rgba(0,229,255,0.35); color: #00e5ff; }
+        .ticket-status { font-size: 11px; color: #52c41a; }
+
+        .info-text { font-size: 12px; color: #999; line-height: 1.7; margin-top: 4px; }
+
+        .form-row { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+        .form-label { font-size: 12px; color: #aaa; }
+        .tech-input, .tech-select {
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 3px;
+            background: rgba(1, 8, 18, 0.7);
+            border: 1px solid rgba(0, 229, 255, 0.25);
+            color: #fff;
+            outline: none;
+        }
+        .tech-select { cursor: pointer; }
+        .tech-input:focus, .tech-select:focus { border-color: rgba(0, 229, 255, 0.6); box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.12); }
+
+        /* 上传拖拽区 Dropzone */
+        .dropzone {
+            height: 84px;
+            border-radius: 8px;
+            border: 1px dashed rgba(0,229,255,0.40);
+            background: rgba(0,0,0,0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: #9aa4b2;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.18s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .dropzone .dz-ico {
+            width: 36px; height: 36px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            background: rgba(0,229,255,0.08);
+            border: 1px solid rgba(0,229,255,0.18);
+            color: #00e5ff;
+            font-size: 18px;
+            box-shadow: 0 0 12px rgba(0,229,255,0.12);
+        }
+        .dropzone .dz-text { font-size: 12px; color: #aab4c2; }
+        .dropzone.has-folders .dz-text {
+            font-size: 11px;
+            color: #7c8494;
+        }
+        .analysis-panel {
+            margin-top: 6px;
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        /* 极简两行摘要：垂直居中 + 更清爽的字号 */
+        .analysis-summary {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.35;
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .analysis-summary .ico {
+            color: #00e5ff;
+            margin-right: 8px;
+            font-size: 16px;
+        }
+        .analysis-summary .line {
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+        }
+        .analysis-summary b {
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.92);
+        }
+
+        /* Fade-in animation (for staged render) */
+        .fade-in {
+            animation: fadeInSoft 0.35s ease-out both;
+        }
+        @keyframes fadeInSoft {
+            from { opacity: 0; transform: translateY(2px); filter: blur(1px); }
+            to { opacity: 1; transform: translateY(0); filter: blur(0); }
+        }
+
+        /* Fake progress UI inside dropzone */
+        .dz-loading {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+            min-width: min(520px, 62vw);
+        }
+        .dz-loading .t {
+            font-size: 12px;
+            color: rgba(255,255,255,0.82);
+            letter-spacing: 0.3px;
+        }
+        .dz-loading .bar {
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.10);
+            overflow: hidden;
+            border: 1px solid rgba(0,229,255,0.18);
+            box-shadow: inset 0 0 18px rgba(0,0,0,0.35);
+        }
+        .dz-loading .bar > i {
+            display: block;
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(0,229,255,0.15), rgba(0,229,255,0.95), rgba(30,144,255,0.85));
+            box-shadow: 0 0 16px rgba(0,229,255,0.22);
+            transition: width 0.12s ease-out;
+        }
+        .dz-loading .m {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-family: Consolas, monospace;
+            font-size: 11px;
+            color: rgba(0,229,255,0.72);
+            letter-spacing: 0.6px;
+            text-transform: uppercase;
+        }
+        .assessment-verified {
+            color: #52c41a;
+            font-weight: 900;
+            text-shadow: 0 0 10px rgba(82,196,26,0.18);
+        }
+        .assessment-critical {
+            color: #ff4d4f;
+            font-weight: 900;
+            text-shadow: 0 0 12px rgba(255,77,79,0.18);
+        }
+        .dropzone .dz-sub { font-size: 11px; color: #64748b; margin-top: 2px; }
+        .dropzone:hover, .dropzone.hover {
+            border-color: rgba(0,229,255,0.70);
+            background: linear-gradient(90deg, rgba(0,229,255,0.10), rgba(0,0,0,0.16));
+            box-shadow: 0 0 18px rgba(0,229,255,0.10);
+        }
+        .dropzone.scanning {
+            border-color: rgba(0,229,255,0.85);
+            box-shadow: 0 0 22px rgba(0,229,255,0.18);
+        }
+        .dropzone.scanning::before {
+            content: "";
+            position: absolute;
+            inset: -2px;
+            background: linear-gradient(90deg, transparent, rgba(0,229,255,0.35), transparent);
+            transform: translateX(-70%);
+            animation: scanSweep 1.2s ease-in-out infinite;
+            pointer-events: none;
+            filter: blur(1px);
+        }
+        @keyframes scanSweep {
+            0% { transform: translateX(-70%); opacity: 0.0; }
+            18% { opacity: 0.9; }
+            55% { opacity: 0.35; }
+            100% { transform: translateX(70%); opacity: 0.0; }
+        }
+        .dropzone.ready {
+            border-color: rgba(82,196,26,0.70);
+            background: linear-gradient(90deg, rgba(82,196,26,0.12), rgba(0,0,0,0.16));
+            color: #cfe9d6;
+            box-shadow: 0 0 18px rgba(82,196,26,0.12);
+        }
+        .dropzone.audit-pass {
+            border-color: rgba(82,196,26,0.78);
+            background: linear-gradient(90deg, rgba(82,196,26,0.16), rgba(0,0,0,0.16));
+            color: #cfe9d6;
+            box-shadow: 0 0 22px rgba(82,196,26,0.14);
+        }
+        .dropzone.audit-critical {
+            border-color: rgba(255,77,79,0.85);
+            background: linear-gradient(90deg, rgba(255,77,79,0.14), rgba(0,0,0,0.16));
+            color: #ffd6d6;
+            box-shadow: 0 0 26px rgba(255,77,79,0.16);
+        }
+        .dropzone.audit-critical::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(circle at 50% 50%, rgba(255,77,79,0.18), transparent 60%);
+            opacity: 0.0;
+            animation: criticalPulse 1.2s ease-in-out infinite;
+        }
+        @keyframes criticalPulse {
+            0% { opacity: 0.0; }
+            35% { opacity: 0.65; }
+            70% { opacity: 0.15; }
+            100% { opacity: 0.0; }
+        }
+        .dropzone.ready .dz-ico {
+            border-color: rgba(82,196,26,0.55);
+            background: rgba(82,196,26,0.12);
+            color: #52c41a;
+            box-shadow: 0 0 14px rgba(82,196,26,0.16);
+        }
+        .dropzone.audit-pass .dz-ico {
+            border-color: rgba(82,196,26,0.55);
+            background: rgba(82,196,26,0.12);
+            color: #52c41a;
+            box-shadow: 0 0 14px rgba(82,196,26,0.16);
+        }
+        .dropzone.audit-critical .dz-ico {
+            border-color: rgba(255,77,79,0.55);
+            background: rgba(255,77,79,0.12);
+            color: #ff7875;
+            box-shadow: 0 0 14px rgba(255,77,79,0.14);
+        }
+        .row-split { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+        .checkline { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: #888; user-select: none; cursor: pointer; }
+        .checkline input { accent-color: #00e5ff; }
+        .radio-group { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+        #actorGroup {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .actor-block .form-label { text-align: center; }
+        .actor-list-scroll {
+            height: 110px;
+            overflow-y: auto;
+            margin-top: 14px;
+            width: 100%;
+            padding-right: 6px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .actor-list-inner {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            align-content: flex-start;
+            flex-wrap: wrap;
+            gap: 12px;
+            width: 100%;
+        }
+        .actor-add-fixed {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px dashed rgba(0, 229, 255, 0.15);
+            display: flex;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .actor-name {
+            display: inline-block;
+            max-width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            vertical-align: bottom;
+        }
+        .radio-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 229, 255, 0.18);
+            background: rgba(0, 229, 255, 0.06);
+            font-size: 12px;
+            color: #ccc;
+            cursor: pointer;
+            user-select: none;
+        }
+        .radio-pill input { accent-color: #00e5ff; }
+        .radio-pill.poison { border-color: rgba(255, 77, 79, 0.25); background: rgba(255, 77, 79, 0.06); }
+        .radio-pill.poison span { color: #ff4d4f; font-weight: 800; }
+        .disabled { opacity: 0.45; filter: grayscale(0.2); pointer-events: none; }
+        .actor-block {
+            background: rgba(0,0,0,0.15);
+            border-radius: 6px;
+            padding: 12px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .custom-actor {
+            display: inline-flex;
+            align-items: center;
+            gap: 0px;
+            padding: 0;
+            border-radius: 999px;
+            border: 1px solid rgba(0, 229, 255, 0.28);
+            background: rgba(1, 8, 18, 0.55);
+            overflow: hidden;
+        }
+        .custom-actor-input {
+            width: 140px;
+            height: 30px;
+            padding: 0 10px;
+            border-radius: 999px 0 0 999px;
+            border: 0;
+            border-right: 1px solid rgba(0, 229, 255, 0.16);
+            background: rgba(0, 0, 0, 0.35);
+            color: #e6fbff;
+            outline: none;
+            font-size: 11px;
+            letter-spacing: 0.2px;
+        }
+        .custom-actor-input::placeholder { color: rgba(170, 200, 210, 0.55); }
+        .custom-actor-input:focus {
+            box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.10);
+        }
+        .custom-actor-btn {
+            height: 30px;
+            padding: 0 12px;
+            border-radius: 0 999px 999px 0;
+            border: 0;
+            background: rgba(0, 229, 255, 0.06);
+            color: #00e5ff;
+            font-size: 11px;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            line-height: 30px;
+        }
+        .custom-actor-btn:hover {
+            background: rgba(0, 229, 255, 0.18);
+            box-shadow: 0 0 16px rgba(0, 229, 255, 0.16);
+        }
+        .school-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .school-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 6px;
+            border: 1px solid rgba(0, 229, 255, 0.14);
+            background: rgba(0, 229, 255, 0.04);
+            font-size: 12px;
+            color: #ddd;
+            cursor: pointer;
+            user-select: none;
+        }
+        .school-item input { accent-color: #00e5ff; }
+        .school-item strong { color: #00e5ff; font-weight: 800; }
+        .slider-wrap { margin-top: 8px; }
+        .tech-slider { -webkit-appearance: none; width: 100%; height: 6px; background: linear-gradient(90deg, #52c41a, #ff4d4f); border-radius: 3px; outline: none; }
+        .tech-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; background: #010812; border-radius: 50%; cursor: pointer; border: 2px solid #00e5ff; margin-top: -6px; box-shadow: 0 0 8px rgba(0,0,0,0.5); }
+        .slider-ruler { display: flex; justify-content: space-between; font-size: 11px; color: #666; margin-top: 8px; }
+        .btn-primary {
+            height: 40px;
+            border-radius: 3px;
+            border: 1px solid rgba(0, 229, 255, 0.6);
+            background: rgba(0, 229, 255, 0.14);
+            color: #00e5ff;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.25s;
+            padding: 0 14px;
+            white-space: nowrap;
+        }
+        .btn-primary:hover { background: #00e5ff; color: #000; box-shadow: 0 0 16px rgba(0, 229, 255, 0.35); }
+        .btn-cta {
+            width: 100%;
+            height: 46px;
+            border-radius: 6px;
+            font-size: 13px;
+            letter-spacing: 1px;
+            margin-top: 12px;
+            background: linear-gradient(90deg, rgba(0,229,255,0.22), rgba(0,229,255,0.10));
+            box-shadow: 0 0 0 1px rgba(0,229,255,0.08) inset, 0 18px 34px rgba(0,0,0,0.45);
+        }
+        .msg { margin-top: 10px; font-size: 12px; min-height: 18px; color: #888; }
+        .msg.error { color: #ff4d4f; text-shadow: 0 0 8px rgba(255, 77, 79, 0.25); }
+        .msg.ok { color: #52c41a; text-shadow: 0 0 8px rgba(82, 196, 26, 0.2); }
+
+        /* 沉浸式终端处理动画 (Terminal Modal) */
+        .term-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.68);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 26px;
+        }
+        .term-overlay.show { display: flex; }
+        @keyframes modalPop {
+            0% { transform: scale(0.92); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .term {
+            width: min(920px, 92vw);
+            border-radius: 14px;
+            border: 1px solid rgba(0,229,255,0.18);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.08), transparent 55%),
+                        rgba(0,0,0,0.82);
+            box-shadow: 0 30px 90px rgba(0,0,0,0.85), 0 0 24px rgba(0,229,255,0.10);
+            overflow: hidden;
+            animation: modalPop 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .term-head {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 12px;
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            background: rgba(255,255,255,0.03);
+        }
+        .term-dots { display: flex; gap: 7px; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; opacity: 0.95; }
+        .dot.red { background: #ff5f57; }
+        .dot.yellow { background: #febc2e; }
+        .dot.green { background: #28c840; }
+        .term-title {
+            font-size: 12px;
+            color: rgba(229,249,255,0.72);
+            font-family: 'Consolas';
+            letter-spacing: 0.5px;
+        }
+        .term-body {
+            padding: 14px 16px 16px;
+            height: 320px;
+            overflow: auto;
+            font-family: 'Consolas';
+            font-size: 12px;
+            color: rgba(110, 231, 183, 0.95);
+            line-height: 1.65;
+            white-space: pre-wrap;
+        }
+        .term-line.dim { color: rgba(110, 231, 183, 0.70); }
+        .term-line.warn { color: #ffd666; text-shadow: 0 0 10px rgba(255,214,102,0.12); }
+        .term-line.danger { color: #ff4d4f; text-shadow: 0 0 10px rgba(255,77,79,0.12); }
+
+        /* 密文域短暂弹层：模拟加密后的梯度字符流 */
+        .cipher-burst {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9998;
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(6px);
+        }
+        .cipher-burst.show { display: flex; animation: cipherFade 1.5s ease-out forwards; }
+        @keyframes cipherFade {
+            0% { opacity: 0; }
+            10% { opacity: 1; }
+            85% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .cipher-panel {
+            width: min(760px, 92vw);
+            border-radius: 14px;
+            border: 1px solid rgba(0,229,255,0.16);
+            background: radial-gradient(circle at 0 0, rgba(0,229,255,0.10), transparent 55%),
+                        rgba(0, 0, 0, 0.58);
+            box-shadow: 0 30px 90px rgba(0,0,0,0.85), 0 0 24px rgba(0,229,255,0.10);
+            overflow: hidden;
+        }
+        .cipher-stream {
+            padding: 14px 16px 10px;
+            font-family: Consolas, 'Consolas', monospace;
+            font-size: 11px;
+            line-height: 1.35;
+            color: rgba(110, 231, 183, 0.82);
+            max-height: 180px;
+            overflow: hidden;
+            user-select: none;
+            letter-spacing: 0.6px;
+            background:
+                linear-gradient(180deg, rgba(0,229,255,0.08), transparent 70%),
+                rgba(1, 8, 18, 0.55);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            white-space: pre;
+        }
+        .cipher-hint {
+            padding: 10px 16px 12px;
+            font-size: 12px;
+            color: rgba(229,249,255,0.78);
+            line-height: 1.65;
+        }
+        .cipher-hint b { color: #00e5ff; }
+        /* 顶部“模式切换”标签，模拟 Legion 的安静/均衡/野兽模式 */
+        .mode-tabs {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+        .mode-pill {
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            color: #999;
+            border: 1px solid rgba(255,255,255,0.08);
+            cursor: default;
+        }
+        .mode-pill.active {
+            color: #00e5ff;
+            border-color: rgba(0,229,255,0.7);
+            background: rgba(0,229,255,0.12);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left-box">
+            <span class="header-left-text">DATA SHIELD LEAGUE</span>
+        </div>
+        <div class="header-center">
+            <img src="logo.png" class="center-logo" alt="Logo">
+            <span>普通用户安全工作台</span>
+        </div>
+        <div class="header-right-box">
+            <span id="userLabel">User</span>
+            <a href="admin-login.html" class="nav-btn">切换为管理员登录</a>
+        </div>
+    </div>
+
+    <div class="portal-layout">
+        <div class="portal-inner">
+        <div class="portal-card portal-card--overview">
+            <div class="portal-title">我的安全概览</div>
+            <div class="mode-tabs">
+                <span class="mode-pill">观测</span>
+                <span class="mode-pill active">均衡</span>
+                <span class="mode-pill">安全优先</span>
+            </div>
+            <div class="welcome-main">
+                <div class="welcome-user">当前登录用户：<span id="portalUser">-</span></div>
+                <div class="summary-row">
+                    <div class="summary-pill" id="metricAnomalies">
+                        <strong id="metricAnomaliesVal">12</strong>
+                        本地异常梯度拦截 (Local Anomalies)
+                    </div>
+                    <div class="summary-pill" id="metricPrecheck">
+                        <strong id="metricPrecheckVal">47</strong>
+                        投毒样本预检数 (Poison Pre-check)
+                    </div>
+                </div>
+                <div class="timeline">
+                    <div class="timeline-item"><span>今天</span> 账号登录行为正常，无异常告警。</div>
+                    <div class="timeline-item"><span>昨日</span> 调整了本地客户端安全策略。</div>
+                    <div class="timeline-item"><span>本周</span> 参与 5 轮联邦训练贡献数据。</div>
+                </div>
+
+                <div class="resource-module">
+                    <div class="resource-title">🖥️ 本地资源运行状态</div>
+                    <div class="resource-grid">
+                        <div class="ring" style="--p:12; --c:#00e5ff;">
+                            <div class="circle-wrap">
+                                <div class="circle"></div>
+                                <div class="pct">12%</div>
+                            </div>
+                            <div class="meta">
+                                <div class="k">CPU 负载</div>
+                                <div class="v">核心占用保持平稳</div>
+                            </div>
+                        </div>
+                        <div class="ring" style="--p:45; --c:#52c41a;">
+                            <div class="circle-wrap">
+                                <div class="circle"></div>
+                                <div class="pct">45%</div>
+                            </div>
+                            <div class="meta">
+                                <div class="k">内存占用</div>
+                                <div class="v">缓存命中率良好</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="audit-panel" aria-label="Local Security Audit">
+                <div class="audit-title">
+                    🧾 本地安全审计 (Local Security Audit)
+                    <span class="live-dot" aria-hidden="true"></span>
+                    <span class="live-text">LIVE</span>
+                </div>
+                <div class="audit-line">[System] TLS 1.3 加密通道已建立</div>
+                <div class="audit-line">[Secure] 本地差分隐私 (DP) 噪声生成器已就绪</div>
+                <div class="audit-line">[Network] 联邦协同总线 (Fed-Bus) 加密延迟: 12ms (状态: 优)</div>
+                <div class="audit-line">[Data] 本地多模态特征提取引擎挂起，等待调度指令...</div>
+                <div class="audit-line">[Policy] 安全沙箱已启用：高危 I/O 调用已拦截</div>
+            </div>
+        </div>
+
+        <div class="portal-card">
+            <div class="portal-title">Live Data Insight</div>
+
+            <div class="info-text">
+                你可以在这里模拟正常数据上传并提交；也可以勾选高级选项，进行模型投毒鲁棒性测试（演示用途），以观察平台对异常数据的检测与响应表现。
+            </div>
+
+            <form id="shareForm">
+                <div class="form-row">
+                    <div class="actor-block">
+                        <div class="form-label">选择执行本次上传的虚拟身份 (Virtual Actors，可多选)</div>
+                        <div class="radio-group" id="actorGroup" aria-label="Virtual Actors">
+                            <div id="actorScrollList" class="actor-list-scroll" aria-label="Actor scroll list">
+                                <div class="actor-list-inner">
+                                    <label class="radio-pill" style="cursor:pointer;">
+                                        <input type="checkbox" name="actors" value="@ZeroCool" checked />
+                                        <span class="actor-name">@ZeroCool</span>
+                                    </label>
+                                    <label class="radio-pill" style="cursor:pointer;">
+                                        <input type="checkbox" name="actors" value="@Alice_FL" />
+                                        <span class="actor-name">@Alice_FL</span>
+                                    </label>
+                                    <label class="radio-pill" style="cursor:pointer;">
+                                        <input type="checkbox" name="actors" value="@Sec_Bob" />
+                                        <span class="actor-name">@Sec_Bob</span>
+                                    </label>
+                                    <label class="radio-pill" style="cursor:pointer;">
+                                        <input type="checkbox" name="actors" value="@Node_0x99" />
+                                        <span class="actor-name">@Node_0x99</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <div class="actor-add-fixed" aria-label="Add actor fixed area">
+                                <div class="custom-actor" aria-label="Custom Actor Input">
+                                    <input id="customActorInput" class="custom-actor-input" type="text" placeholder="+ 新增网名" autocomplete="off" />
+                                    <button id="addCustomActorBtn" class="custom-actor-btn" type="button">添加</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-label">选择参与本次数据共享的本地节点（可多选）</div>
+                    <div class="school-grid" id="schoolGrid">
+                        <label class="school-item">
+                            <input type="checkbox" value="北京 中国科学院大学" />
+                            <strong>北京</strong> 中国科学院大学
+                        </label>
+                        <label class="school-item">
+                            <input type="checkbox" value="武汉 华中科技大学" />
+                            <strong>武汉</strong> 华中科技大学
+                        </label>
+                        <label class="school-item">
+                            <input type="checkbox" value="西安 西安电子科技大学" />
+                            <strong>西安</strong> 西安电子科技大学
+                        </label>
+                        <label class="school-item">
+                            <input type="checkbox" value="广州 广州大学" />
+                            <strong>广州</strong> 广州大学
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-label">本地数据集文件夹</div>
+                    <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="上传数据集文件夹">
+                        <div class="dz-ico">📁</div>
+                        <div>
+                            <div class="dz-text" id="dzText">点击或拖拽选择本地数据集文件夹</div>
+                            <div class="dz-sub" id="dzSub">支持文件夹多选上传（演示：统计文件数量）</div>
+                            <div id="analysisPanel" class="analysis-panel" style="display:none;">
+                                <div class="analysis-summary" aria-label="upload summary">
+                                    <div class="line"><span class="ico">📁</span>已加载: <b id="metaTotal">0</b> 个文件</div>
+                                    <div class="line"><span class="ico">📄</span>数据格式: <b id="metaType">data</b> 文件集</div>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="file" id="dataUpload" webkitdirectory directory multiple style="display:none;">
+                    </div>
+                </div>
+
+                <!-- 已移除：手动投毒配置区（自动端侧检测替代） -->
+
+                <div id="shareMsg" class="msg"></div>
+
+                <button class="btn-primary btn-cta" type="submit">提交共享</button>
+            </form>
+        </div>
+        </div>
+    </div>
+
+    <!-- 沉浸式终端处理动画 (Terminal Modal) -->
+    <div id="termOverlay" class="term-overlay" aria-hidden="true">
+        <div class="term" role="dialog" aria-label="Terminal processing">
+            <div class="term-head">
+                <div class="term-dots" aria-hidden="true">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                </div>
+                <div class="term-title">Federated Local Pipeline · Secure Session</div>
+                <div style="width:60px;"></div>
+            </div>
+            <div id="termBody" class="term-body"></div>
+        </div>
+    </div>
+    <div id="cipherBurst" class="cipher-burst" aria-hidden="true">
+        <div class="cipher-panel" role="status" aria-label="Cipher domain visual">
+            <div id="cipherStream" class="cipher-stream"></div>
+            <div class="cipher-hint">
+                <b>本地数据已进入密文域</b>，服务器将无法还原原始梯度。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function safeJsonParse(s, fallback) {
+            try { return JSON.parse(s); } catch (e) { return fallback; }
+        }
+
+        const session = safeJsonParse(localStorage.getItem('dsl_user_session') || '{}', {});
+        const username = session.username || 'admin';
+        document.getElementById('portalUser').innerText = username;
+        document.getElementById('userLabel').innerText = `User: ${username}`;
+
+        const msgEl = document.getElementById('shareMsg');
+        const dropzoneEl = document.getElementById('dropzone');
+        const folderListEl = document.getElementById('folderList');
+        const actorGroupEl = document.getElementById('actorGroup');
+        const actorScrollListEl = document.getElementById('actorScrollList');
+        const schoolGridEl = document.getElementById('schoolGrid');
+        let selectedFolderName = '';
+        let selectedFileCount = 0;
+        let auditState = { status: 'idle', hash: '', msg: '' };
+        let folderItems = [];
+        const termOverlayEl = document.getElementById('termOverlay');
+        const termBodyEl = document.getElementById('termBody');
+        const submitBtnEl = document.querySelector('#shareForm .btn-cta');
+        const modeTabsEl = document.querySelector('.mode-tabs');
+
+        function setMsg(type, text) {
+            msgEl.className = 'msg' + (type ? (' ' + type) : '');
+            msgEl.innerText = text || '';
+        }
+
+        let currentAttackMode = 'none'; // none | label_flip | backdoor | mixed
+        let detectedFileName = '';
+        let selectedFiles = [];
+        let analysisState = { done: false, poisoned: false, poisonRatio: 0, total: 0, safe: 0, toxic: 0, taint: false, ext: 'data' };
+
+        function inferCommonExtension(files) {
+            const map = new Map();
+            for (const f of Array.from(files || [])) {
+                const name = (f && f.name) ? String(f.name) : '';
+                const e = (name.split('.').pop() || '').toLowerCase();
+                if (!e || e === name.toLowerCase()) continue;
+                map.set(e, (map.get(e) || 0) + 1);
+            }
+            let best = 'data';
+            let bestCnt = 0;
+            for (const [k, v] of map.entries()) {
+                if (v > bestCnt) { best = k; bestCnt = v; }
+            }
+            return best;
+        }
+
+        function renderDropzoneInitial() {
+            if (!dropzoneEl) return;
+            resetDropzoneAuditClasses();
+            dropzoneEl.innerHTML = `
+                <div class="dz-ico">📁</div>
+                <div>
+                    <div class="dz-text" id="dzText">点击或拖拽选择本地数据集文件夹</div>
+                    <div class="dz-sub" id="dzSub">支持文件夹多选上传（演示：统计文件数量）</div>
+                </div>
+                <input type="file" id="dataUpload" webkitdirectory directory multiple style="display:none;">
+            `;
+        }
+
+        let dzProgTimer = 0;
+        function clearDropzoneProgress() {
+            if (dzProgTimer) window.clearInterval(dzProgTimer);
+            dzProgTimer = 0;
+        }
+
+        function renderDropzoneLoading() {
+            if (!dropzoneEl) return;
+            resetDropzoneAuditClasses(); // 上传阶段不允许出现红/绿告警边框
+            dropzoneEl.innerHTML = `
+                <div class="dz-ico">📁</div>
+                <div class="dz-loading fade-in" aria-label="upload loading">
+                    <div class="t">正在加载数据集目录并构建索引...</div>
+                    <div class="bar"><i id="dzProgBar"></i></div>
+                    <div class="m">
+                        <span>LOCAL PREP</span>
+                        <span id="dzProgPct">0%</span>
+                    </div>
+                </div>
+                <input type="file" id="dataUpload" webkitdirectory directory multiple style="display:none;">
+            `;
+        }
+
+        function renderDropzoneLoaded({ totalFiles, ext }) {
+            if (!dropzoneEl) return;
+            resetDropzoneAuditClasses(); // 上传阶段不允许出现红/绿告警边框
+            const total = Number.isFinite(totalFiles) ? totalFiles : (parseInt(totalFiles, 10) || 0);
+            const safeExt = String(ext || 'data');
+            dropzoneEl.innerHTML = `
+                <div class="dz-ico">📁</div>
+                <div class="analysis-summary fade-in" aria-label="upload summary">
+                    <div class="line"><span class="ico">📁</span>已加载: <b>${total}</b> 个文件</div>
+                    <div class="line"><span class="ico">📄</span>数据格式: <b>${safeExt}</b> 文件集</div>
+                </div>
+                <input type="file" id="dataUpload" webkitdirectory directory multiple style="display:none;">
+            `;
+        }
+
+        function simulateDropzoneProgress(onDone) {
+            clearDropzoneProgress();
+            const bar = dropzoneEl?.querySelector('#dzProgBar');
+            const pct = dropzoneEl?.querySelector('#dzProgPct');
+            if (!bar || !pct) return onDone && onDone();
+
+            let p = 0;
+            const startedAt = Date.now();
+            const durationMs = 1350; // 伪进度总时长
+            dzProgTimer = window.setInterval(() => {
+                const t = Math.min(1, (Date.now() - startedAt) / durationMs);
+                // easeOutCubic
+                const eased = 1 - Math.pow(1 - t, 3);
+                p = Math.min(100, Math.max(p, Math.round(eased * 100)));
+                bar.style.width = `${p}%`;
+                pct.textContent = `${p}%`;
+                if (p >= 100) {
+                    clearDropzoneProgress();
+                    onDone && onDone();
+                }
+            }, 60);
+        }
+
+        function pushEvent(evt) {
+            const key = 'dsl_events';
+            const arr = safeJsonParse(localStorage.getItem(key) || '[]', []);
+            arr.push(evt);
+            localStorage.setItem(key, JSON.stringify(arr.slice(-200)));
+        }
+
+        function getSelectedSchools() {
+            const inputs = Array.from(schoolGridEl.querySelectorAll('input[type="checkbox"]'));
+            return inputs.filter(i => i.checked).map(i => i.value);
+        }
+
+        function setSelectedSchools(values) {
+            const set = new Set(values || []);
+            const inputs = Array.from(schoolGridEl.querySelectorAll('input[type="checkbox"]'));
+            for (const i of inputs) i.checked = set.has(i.value);
+        }
+
+        // 记住用户选择的学校节点（多选）
+        const savedSchools = safeJsonParse(localStorage.getItem('dsl_user_schools') || '[]', []);
+        if (Array.isArray(savedSchools) && savedSchools.length) setSelectedSchools(savedSchools);
+        schoolGridEl.addEventListener('change', () => {
+            localStorage.setItem('dsl_user_schools', JSON.stringify(getSelectedSchools()));
+        });
+
+        function formatNum(n) {
+            try { return (n || 0).toLocaleString(); } catch (e) { return String(n || 0); }
+        }
+        function inferFolderNameFromFiles(files) {
+            if (!files || !files.length) return '';
+            const p = files[0].webkitRelativePath || files[0].name || '';
+            if (!p) return '';
+            const first = p.split('/')[0];
+            return first || '';
+        }
+        function resetDropzoneAuditClasses() {
+            if (!dropzoneEl) return;
+            dropzoneEl.classList.remove('scanning', 'audit-pass', 'audit-critical', 'ready');
+        }
+        function randHashShort() {
+            const h = Math.random().toString(16).slice(2).padEnd(8, '0').slice(0, 8);
+            return `0x${h.slice(0,4)}...${h.slice(4,8)}`;
+        }
+        function setAuditUi() {
+            // 审计进度条已移除，这里保留空实现以兼容旧调用
+        }
+        function renderFolderList() {
+            if (!folderListEl) return;
+            folderListEl.innerHTML = '';
+            const total = folderItems.reduce((s, f) => s + (f.count || 0), 0);
+            if (!folderItems.length) {
+                if (dropzoneEl) dropzoneEl.classList.remove('has-folders');
+                renderDropzoneInitial();
+                resetDropzoneAuditClasses();
+                auditState = { status: 'idle', hash: '', msg: '' };
+                currentAttackMode = 'none';
+                detectedFileName = '';
+                selectedFiles = [];
+                analysisState = { done: false, poisoned: false, poisonRatio: 0, total: 0, safe: 0, toxic: 0, taint: false, ext: 'data' };
+                return;
+            }
+            if (dropzoneEl) dropzoneEl.classList.add('has-folders');
+            folderItems.forEach((f, idx) => {
+                const row = document.createElement('div');
+                row.className = 'folder-item';
+                row.dataset.idx = String(idx);
+                row.innerHTML = `
+                    <span class="fi-ico">📁</span>
+                    <div class="fi-main">
+                        <div class="fi-name">${f.name}</div>
+                        <div class="fi-meta">${formatNum(f.count || 0)} 个文件</div>
+                    </div>
+                    <button class="fi-remove" type="button" aria-label="移除文件夹">×</button>
+                `;
+                folderListEl.appendChild(row);
+            });
+        }
+        function addFoldersFromFiles(files) {
+            const map = new Map();
+            Array.from(files || []).forEach(file => {
+                const p = file.webkitRelativePath || file.name || '';
+                if (!p) return;
+                const root = p.split('/')[0] || 'dataset';
+                map.set(root, (map.get(root) || 0) + 1);
+            });
+            if (!map.size) return;
+            map.forEach((cnt, name) => {
+                const existing = folderItems.find(f => f.name === name);
+                if (existing) existing.count += cnt;
+                else folderItems.push({ name, count: cnt });
+            });
+            renderFolderList();
+            const total = folderItems.reduce((s, f) => s + (f.count || 0), 0);
+            const label = folderItems.length === 1 ? folderItems[0].name : `${folderItems.length} 个数据目录`;
+            // 上传阶段不触发扫描/报警：仅做静态摘要展示
+            selectedFolderName = label || selectedFolderName || 'dataset';
+            selectedFileCount = total || 0;
+            analysisState = { done: true, poisoned: false, poisonRatio: 0, total, safe: 0, toxic: 0, taint: false, ext: inferCommonExtension(files) };
+            resetDropzoneAuditClasses();
+            if (submitBtnEl) submitBtnEl.disabled = false;
+            renderDropzoneLoaded({ totalFiles: total, ext: analysisState.ext });
+        }
+        // 深度扫描与报警已后移至提交阶段：上传阶段仅展示极简摘要
+
+        function showTerminal() {
+            if (!termOverlayEl || !termBodyEl) return;
+            termBodyEl.innerHTML = '';
+            termOverlayEl.classList.add('show');
+            termOverlayEl.setAttribute('aria-hidden', 'false');
+        }
+        function hideTerminal() {
+            if (!termOverlayEl) return;
+            termOverlayEl.classList.remove('show');
+            termOverlayEl.setAttribute('aria-hidden', 'true');
+        }
+        function appendTermLine(text, cls, asHtml = false) {
+            if (!termBodyEl) return;
+            const div = document.createElement('div');
+            div.className = 'term-line' + (cls ? (' ' + cls) : '');
+            if (asHtml) div.innerHTML = String(text);
+            else div.textContent = text;
+            termBodyEl.appendChild(div);
+            termBodyEl.scrollTop = termBodyEl.scrollHeight;
+        }
+        function randHex(n) {
+            const chars = '0123456789abcdef';
+            let out = '';
+            for (let i = 0; i < n; i++) out += chars[Math.floor(Math.random() * chars.length)];
+            return out;
+        }
+        function buildHexStream(lines, cols) {
+            const arr = [];
+            for (let i = 0; i < lines; i++) {
+                const left = '0x' + randHex(4) + ': ';
+                const blocks = [];
+                for (let j = 0; j < cols; j++) blocks.push(randHex(4));
+                arr.push(left + blocks.join(' '));
+            }
+            return arr.join('\n');
+        }
+        function showCipherBurst(ms = 1500) {
+            const overlay = document.getElementById('cipherBurst');
+            const stream = document.getElementById('cipherStream');
+            if (!overlay || !stream) return;
+            stream.textContent = buildHexStream(10, 9);
+            overlay.classList.remove('show');
+            void overlay.offsetWidth; // restart animation
+            overlay.classList.add('show');
+            overlay.setAttribute('aria-hidden', 'false');
+            window.setTimeout(() => {
+                overlay.classList.remove('show');
+                overlay.setAttribute('aria-hidden', 'true');
+            }, ms);
+        }
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+        function randInt(a, b) { return Math.floor(a + Math.random() * (b - a + 1)); }
+        function getSelectedActors() {
+            if (!actorGroupEl) return [`@${username}`];
+            const inputs = Array.from(actorGroupEl.querySelectorAll('input[type="checkbox"][name="actors"]'));
+            const picked = inputs.filter(i => i.checked).map(i => i.value);
+            return picked.length ? picked : [inputs[0]?.value || `@${username}`];
+        }
+
+        // 顶部防御模式标签交互
+        if (modeTabsEl) {
+            modeTabsEl.addEventListener('click', (e) => {
+                const pill = e.target.closest('.mode-pill');
+                if (!pill) return;
+                Array.from(modeTabsEl.querySelectorAll('.mode-pill')).forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                const modeText = pill.textContent.trim() || '均衡';
+                setMsg('', `[System] 已切换至「${modeText}」端侧防御模式，正在重载本地策略...`);
+            });
+        }
+
+        if (dropzoneEl) {
+            // 初始化：确保 dropzone 为干净初始态
+            renderDropzoneInitial();
+
+            const openPicker = () => {
+                const input = dropzoneEl.querySelector('#dataUpload');
+                input && input.click();
+            };
+            dropzoneEl.addEventListener('click', openPicker);
+            dropzoneEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(); }
+            });
+
+            dropzoneEl.addEventListener('dragenter', (e) => { e.preventDefault(); dropzoneEl.classList.add('hover'); });
+            dropzoneEl.addEventListener('dragover', (e) => { e.preventDefault(); dropzoneEl.classList.add('hover'); });
+            dropzoneEl.addEventListener('dragleave', () => dropzoneEl.classList.remove('hover'));
+            dropzoneEl.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzoneEl.classList.remove('hover');
+                const files = Array.from(e.dataTransfer?.files || []);
+                if (!files.length) return;
+                const folder = inferFolderNameFromFiles(files) || 'dataset';
+                selectedFiles = files;
+                selectedFolderName = folder;
+                selectedFileCount = files.length;
+                detectedFileName = '';
+                currentAttackMode = 'none';
+
+                const total = files.length;
+                const ext = inferCommonExtension(files);
+                analysisState = { done: true, poisoned: false, poisonRatio: 0, total, safe: 0, toxic: 0, taint: false, ext };
+                resetDropzoneAuditClasses();
+                renderDropzoneLoading();
+                simulateDropzoneProgress(() => renderDropzoneLoaded({ totalFiles: total, ext }));
+            });
+
+            // 事件委托：innerHTML 被覆盖后也能继续工作
+            dropzoneEl.addEventListener('change', (ev) => {
+                const t = ev.target;
+                if (!t || t.id !== 'dataUpload') return;
+                const files = Array.from(t.files || []);
+                if (!files.length) {
+                    // 用户取消选择或清空：恢复初始态
+                    clearDropzoneProgress();
+                    selectedFiles = [];
+                    selectedFolderName = '';
+                    selectedFileCount = 0;
+                    detectedFileName = '';
+                    currentAttackMode = 'none';
+                    analysisState = { done: false, poisoned: false, poisonRatio: 0, total: 0, safe: 0, toxic: 0, taint: false, ext: 'data' };
+                    renderDropzoneInitial();
+                    return;
+                }
+                const folder = inferFolderNameFromFiles(files) || 'dataset';
+                selectedFiles = files;
+                selectedFolderName = folder;
+                selectedFileCount = files.length;
+                detectedFileName = '';
+                currentAttackMode = 'none';
+
+                const total = files.length;
+                const ext = inferCommonExtension(files);
+                analysisState = { done: true, poisoned: false, poisonRatio: 0, total, safe: 0, toxic: 0, taint: false, ext };
+                resetDropzoneAuditClasses();
+                renderDropzoneLoading();
+                simulateDropzoneProgress(() => renderDropzoneLoaded({ totalFiles: total, ext }));
+            });
+        }
+
+        let submitTimers = [];
+        function clearSubmitTimers() {
+            for (const t of submitTimers) window.clearTimeout(t);
+            submitTimers = [];
+        }
+
+        document.getElementById('shareForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            clearSubmitTimers();
+
+            const files = Array.from(selectedFiles || []);
+            const totalFiles = files.length;
+            const fromNodes = getSelectedSchools();
+            const actors = getSelectedActors();
+            const actorText = actors.join(', ');
+            let dataset = selectedFolderName || 'local_dataset';
+
+            if (!totalFiles) return setMsg('error', '请先选择本地数据集文件夹。');
+            if (!fromNodes.length) return setMsg('error', '请至少选择 1 个学校节点。');
+
+            // 端侧真实子文件扫描：按“二级目录”完成数据基质识别与投毒判定
+            // 全局严格安全对照组白名单：命中则为安全文件，其它全部视为投毒组
+            const SAFE_FOLDER_WHITELIST = ['图像数据5', '文本数据5', 'iot日志5', '医疗数据5'];
+            function getDirParts(file) {
+                const rel = String(file?.webkitRelativePath || file?.name || '').replace(/\\/g, '/');
+                if (!rel) return [];
+                return rel.split('/').filter(Boolean);
+            }
+            function getSecondLevelFolderNameFromParts(parts) {
+                if (!parts || parts.length < 2) return '';
+                // 固定二级目录：大文件夹(0) / 子文件夹(1) / 文件.ext(2...)
+                return String(parts[1] || '').trim();
+            }
+            function lockDataTypeFromName(name) {
+                if (detectedDataType) return;
+                const n = String(name || '');
+                if (n.includes('图像') || n.includes('图片')) detectedDataType = '图像数据文件';
+                else if (n.includes('文本')) detectedDataType = '文本数据文件';
+                else if (n.toLowerCase().includes('iot')) detectedDataType = 'IoT日志文件';
+                else if (n.includes('医疗')) detectedDataType = '医疗数据文件';
+            }
+            function lockDataTypeFromParts(parts) {
+                if (detectedDataType) return;
+                lockDataTypeFromName(parts?.[1] || '');
+            }
+            function getAttackKindFromSubFolderName(subFolder) {
+                const s = String(subFolder || '');
+                if (s.toLowerCase().includes('iot') || s.includes('医疗')) return 'backdoor';
+                return 'label_flip';
+            }
+            function getAttackKind() {
+                // 数据类型已锁定：图像/文本 → 标签翻转；IoT/医疗 → 后门植入
+                if (detectedDataType === 'IoT日志文件' || detectedDataType === '医疗数据文件') return 'backdoor';
+                return 'label_flip';
+            }
+
+            let detectedDataType = '';
+            // 由于“每次上传只属于一种类型”，先从首个文件抢先锁定，避免 Set/多类型判断导致的偏差
+            if (files[0]) {
+                const parts0 = getDirParts(files[0]);
+                lockDataTypeFromName(parts0?.[1] || '');
+            }
+
+            // 动态局部投毒率：攻击策略画像（双极化）
+            const attackProfile = (Math.random() < 0.5) ? 'stealth' : 'aggressive'; // A: 隐蔽型 / B: 激进型
+            const localPoisonProb = (attackProfile === 'stealth')
+                ? (0.05 + Math.random() * (0.25 - 0.05))
+                : (0.65 + Math.random() * (0.95 - 0.65));
+
+            let typedTotal = 0; // 本次被识别出来的真实子文件数（单一数据类型）
+            let cleanCount = 0;
+            let poisonCount = 0;
+            let labelFlipCount = 0;
+            let backdoorCount = 0;
+            detectedFileName = '';
+            currentAttackMode = 'none';
+
+            // Grouped Audit：子文件夹粒度统计容器（key 为 parts[1] 子文件夹名）
+            const folderStats = new Map();
+            function ensureFolderStat(folderName) {
+                const key = String(folderName || '').trim() || 'unknown';
+                if (!folderStats.has(key)) {
+                    folderStats.set(key, {
+                        total: 0,
+                        poisoned: 0,
+                        isSafe: SAFE_FOLDER_WHITELIST.includes(key)
+                    });
+                }
+                return folderStats.get(key);
+            }
+
+            for (const f of files) {
+                const parts = getDirParts(f);
+                const subFolder = getSecondLevelFolderNameFromParts(parts);
+
+                // Lock Single Data Type：一旦锁定就不再做多余类型判断
+                if (!detectedDataType) lockDataTypeFromParts(parts);
+                if (detectedDataType) typedTotal++;
+
+                // 精确投毒判定：用“二级子文件夹名”去严格匹配白名单
+                const subFolderKey = String(subFolder || '').trim() || 'unknown';
+                const st = ensureFolderStat(subFolderKey);
+                st.total++;
+
+                if (st.isSafe) {
+                    cleanCount++;
+                    continue;
+                }
+
+                // 实验组（投毒）：按“动态局部投毒率”进行混合筛选（逐文件随机比对逻辑保持不变）
+                const isPoisonedFile = Math.random() < localPoisonProb;
+                if (!isPoisonedFile) {
+                    cleanCount++;
+                    continue;
+                }
+
+                poisonCount++;
+                st.poisoned++;
+                const attackKind = detectedDataType ? getAttackKind() : getAttackKindFromSubFolderName(subFolder);
+                if (attackKind === 'label_flip') labelFlipCount++;
+                else backdoorCount++;
+            }
+
+            // 防翻车：typedTotal 代表本次真实子文件数（单一数据类型场景下应等于扫描总数）
+            typedTotal = totalFiles;
+
+            // URL 透传：只携带单一确定的数据类型（保持结果页清爽）
+            dataset = detectedDataType || dataset;
+
+            const totalScanned = totalFiles;
+            const poisoned = poisonCount > 0;
+            const poisonRatioStr = totalScanned > 0 ? ((poisonCount / totalScanned) * 100).toFixed(2) : '0.00';
+            const poisonRatio = parseFloat(poisonRatioStr);
+
+            if (!poisoned) currentAttackMode = 'none';
+            else if (labelFlipCount && backdoorCount) currentAttackMode = 'mixed';
+            else if (labelFlipCount) currentAttackMode = 'label_flip';
+            else if (backdoorCount) currentAttackMode = 'backdoor';
+
+            const evt = {
+                id: 'evt_' + Date.now() + '_' + Math.random().toString(16).slice(2),
+                type: 'share_submit',
+                fromUser: actorText,
+                fromNodes,
+                toCenter: '广州 广州大学',
+                dataset,
+                poisoned,
+                poisonRatio,
+                totalScanned,
+                poisonedCount: poisonCount,
+                cleanCount,
+                typedTotal,
+                labelFlipCount,
+                backdoorCount,
+                ts: Date.now()
+            };
+            pushEvent(evt);
+
+            if (submitBtnEl) submitBtnEl.disabled = true;
+            setMsg('', '');
+            showTerminal();
+
+            const params = new URLSearchParams({
+                fromNodes: fromNodes.join(','),
+                fromUser: actorText,
+                dataset: dataset,
+                poisoned: poisoned ? '1' : '0',
+                ratio: poisonRatioStr,
+                totalScanned: String(totalScanned),
+                typedTotal: String(typedTotal),
+                poisonedCount: String(poisonCount),
+                cleanCount: String(cleanCount),
+                labelFlipCount: String(labelFlipCount),
+                backdoorCount: String(backdoorCount),
+                ts: String(evt.ts),
+                ext: String(analysisState && analysisState.ext ? analysisState.ext : '未知格式')
+            });
+
+            // 阶段 1：初始化与扫描
+            appendTermLine(`[System] 初始化端侧联邦训练管道 (Federated Local Pipeline)...`, 'dim');
+            submitTimers.push(window.setTimeout(() => {
+                appendTermLine(`[Analyzer] 正在加载 ${formatNum(totalFiles)} 个样本进行本地前向传播 (Forward Pass)...`, '');
+            }, 600));
+
+            // 阶段 2：结构化审计报告（根据模式分支）
+            submitTimers.push(window.setTimeout(() => {
+                // 必须输出的动态审计摘要（用于终端可观测联动）
+                appendTermLine(`[Analyzer] 本次数据基质类型：${dataset}`, 'dim');
+                appendTermLine(`[Analyzer] 共加载四大数据基质的 ${formatNum(typedTotal)} 个真实子文件`, 'dim');
+                appendTermLine(`[Analyzer] 多模态特征识别完成`, 'dim');
+                // 智能化研判输出：根据攻击策略画像播报
+                const localProbPct = (localPoisonProb * 100).toFixed(1);
+                if (attackProfile === 'stealth') {
+                    appendTermLine(`[Warning] 识别到 高隐蔽性 攻击特征，探针测算局部混合投毒率约为 ${localProbPct}%，正在生成防御指纹...`, 'warn');
+                } else {
+                    appendTermLine(`[CRITICAL] 识别到 激进型破坏 攻击特征，局部投毒率高达 ${localProbPct}%，已触发熔断拦截！`, 'danger');
+                }
+
+                // Hierarchical Terminal Logs：先输出子文件夹局部污染率，再汇总全局
+                for (const [folderName, st] of folderStats.entries()) {
+                    const ratePct = st.total > 0 ? ((st.poisoned / st.total) * 100).toFixed(1) : '0.0';
+                    if (st.isSafe) {
+                        appendTermLine(
+                            `<span style="color:#52c41a;">[Audit] 批次 '${folderName}' 扫描完成 -> 样本量: ${st.total}, 状态: 纯净无毒 (0%)</span>`,
+                            '',
+                            true
+                        );
+                    } else {
+                        const cls = st.poisoned > 0 ? 'danger' : '';
+                        appendTermLine(
+                            `[Audit] 批次 '${folderName}' 扫描完成 -> 样本量: ${st.total}, 检出异常: ${st.poisoned}, 局部污染率: ${ratePct}%`,
+                            cls
+                        );
+                    }
+                }
+
+                const ratioOneDec = parseFloat(poisonRatioStr).toFixed(1);
+                const summaryText = `[Summary] 全局扫描完毕，总样本: ${totalScanned}，总检出异常占比: ${ratioOneDec}%，正在生成防御指纹...`;
+
+                submitTimers.push(window.setTimeout(() => {
+                    if (!poisoned) {
+                        appendTermLine(`<span style="color:#52c41a;">${summaryText}</span>`, '', true);
+                    } else {
+                        appendTermLine(summaryText, 'danger');
+                    }
+
+                    if (!poisoned) {
+                        appendTermLine(`> [Action] 正在注入差分隐私(DP)噪声，准备加密上传...`, 'dim');
+                    } else {
+                        appendTermLine(`> [Action] 已将异常样本隔离并打上 Taint 标签，阻断恶意梯度聚合！`, 'warn');
+                    }
+
+                    // 透传分层审计数据：给 user-result.html 的子批次面板使用
+                    try {
+                        const serial = {};
+                        for (const [folderName, st] of folderStats.entries()) {
+                            serial[folderName] = { total: st.total, poisoned: st.poisoned, isSafe: st.isSafe };
+                        }
+                        sessionStorage.setItem('latestFolderStats', JSON.stringify(serial));
+                    } catch (e) {}
+
+                    window.location.href = 'user-result.html?' + params.toString();
+                }, 450));
+            }, 1600));
+        });
+
+        // 动态新增虚拟身份（自定义 Actor）
+        const customActorInputEl = document.getElementById('customActorInput');
+        const addCustomActorBtnEl = document.getElementById('addCustomActorBtn');
+
+        function normalizeActorName(raw) {
+            const v = String(raw || '').trim();
+            if (!v) return '';
+            return v.startsWith('@') ? v : ('@' + v);
+        }
+
+        function addCustomActor() {
+            if (!actorGroupEl) return;
+            const actor = normalizeActorName(customActorInputEl?.value || '');
+            if (!actor) return;
+
+            const existing = Array.from(actorGroupEl.querySelectorAll('input[type="checkbox"][name="actors"]'))
+                .find(i => (i.value || '').toLowerCase() === actor.toLowerCase());
+            if (existing) {
+                existing.checked = true;
+                customActorInputEl.value = '';
+                return;
+            }
+
+            const label = document.createElement('label');
+            label.className = 'radio-pill';
+            label.style.cursor = 'pointer';
+
+            const input = document.createElement('input');
+            input.type = 'checkbox';
+            input.name = 'actors';
+            input.value = actor;
+            input.checked = true;
+            label.appendChild(input);
+            const name = document.createElement('span');
+            name.className = 'actor-name';
+            name.textContent = actor;
+            label.appendChild(name);
+
+            const listInner = actorGroupEl.querySelector('#actorScrollList .actor-list-inner');
+            if (listInner) listInner.appendChild(label);
+            else actorGroupEl.appendChild(label);
+
+            if (customActorInputEl) customActorInputEl.value = '';
+            if (actorScrollListEl) actorScrollListEl.scrollTop = actorScrollListEl.scrollHeight;
+        }
+
+        if (addCustomActorBtnEl) addCustomActorBtnEl.addEventListener('click', addCustomActor);
+        if (customActorInputEl) {
+            customActorInputEl.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); addCustomActor(); }
+            });
+        }
+
+        // 本地资源环形图动态呼吸（CPU 与内存）
+        (function initRingBreath() {
+            const rings = Array.from(document.querySelectorAll('.resource-grid .ring'));
+            if (rings.length < 2) return;
+            const cpuRing = rings[0];
+            const memRing = rings[1];
+            const getPctEl = r => r.querySelector('.pct');
+
+            setInterval(() => {
+                // CPU: 10%~18%
+                const cpuPct = 10 + Math.random() * 8;
+                cpuRing.style.setProperty('--p', cpuPct.toFixed(1));
+                const cpuPctEl = getPctEl(cpuRing);
+                if (cpuPctEl) cpuPctEl.textContent = `${cpuPct.toFixed(0)}%`;
+
+                // MEM: 42%~48%
+                const memPct = 42 + Math.random() * 6;
+                memRing.style.setProperty('--p', memPct.toFixed(1));
+                const memPctEl = getPctEl(memRing);
+                if (memPctEl) memPctEl.textContent = `${memPct.toFixed(0)}%`;
+            }, 2000);
+        })();
+    </script>
+</body>
+</html>
+
